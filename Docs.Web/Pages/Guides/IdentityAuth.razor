@@ -1,0 +1,248 @@
+@page "/guides/identity-auth"
+
+<DocPageMeta Title="Sign-in building blocks (ShiftIdentity.Auth)"
+             Section="Guides"
+             Order="70"
+             Status="DocPageStatus.Draft"
+             Description="Use the sign-in engine inside ShiftIdentity in a service of your own: your own account table, tokens per device, sign-out, phone codes, passwords, attempt limits, Google and Microsoft sign-in, and token checks in your other services."
+             Keywords="shiftidentity,auth,ShiftIdentity.Auth,sign-in,login,tokens,refresh token,session,device,phone code,sms,otp,password,throttle,google,microsoft,authenticator,AddShiftAuthBearer,validation,jwt" />
+
+<DocSection Title="What it is">
+    <p>
+        <strong>ShiftIdentity.Auth</strong> is the sign-in engine that ShiftIdentity runs on, packaged so that any
+        service can use it with its own accounts. It does the parts of signing in that are easy to get wrong:
+    </p>
+    <ul>
+        <li>signed access tokens, and a refresh token for each device;</li>
+        <li>a list of signed-in devices, signing out one device, all the others, or all of them;</li>
+        <li>one-time codes sent by SMS;</li>
+        <li>password hashing and password rules;</li>
+        <li>"too many attempts" limits;</li>
+        <li>sign-in with Google and Microsoft;</li>
+        <li>authenticator apps (the six-digit codes that change every 30 seconds).</li>
+    </ul>
+    <p>
+        Your account table, your endpoints and your screens stay yours. The package never asks you to change your
+        account table or to derive it from a base class.
+    </p>
+
+    <DocCallout Type="DocCalloutType.Note">
+        If your app hosts ShiftIdentity (the template's internal identity), it already uses this package through
+        ShiftIdentity, and there is nothing to set up. This guide is for a service that signs people in with accounts
+        of its own. Some parts described here come with the next framework release.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Two packages">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Package</th><th>Install it in</th><th>What it needs</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>ShiftSoftware.ShiftIdentity.Auth</code></td>
+                <td>The one service that signs people in and gives out tokens.</td>
+                <td>Your EF Core <code>DbContext</code>: its tables live in your database.</td>
+            </tr>
+            <tr>
+                <td><code>ShiftSoftware.ShiftIdentity.Auth.Validation</code></td>
+                <td>Every other service, which only checks the tokens.</td>
+                <td>Nothing but the issuer's public key. No database.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The first package includes the second, so the service that signs people in can check its own tokens too.
+    </p>
+</DocSection>
+
+<DocSection Title="How it fits into your app">
+    <p><strong>1. Your account class implements small interfaces.</strong> Pick the ones for the ways your people sign in.</p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Interface</th><th>What it asks for</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>IAuthAccount</code></td><td><code>ID</code>, and <code>CanSignIn</code>: false when the account is blocked or deleted. Every account has it.</td></tr>
+            <tr><td><code>IPasswordAuthAccount</code></td><td>The password's hash and salt, and whether a new password is due.</td></tr>
+            <tr><td><code>IPhoneAuthAccount</code></td><td>The phone number the codes go to.</td></tr>
+            <tr><td><code>IEmailAuthAccount</code></td><td>The email address.</td></tr>
+            <tr><td><code>IAuthSecurityState</code></td><td>A security version (raise it to sign the account out everywhere) and a count of wrong passwords. On the account itself, or in a table of yours keyed by the account ID.</td></tr>
+            <tr><td><code>IAuthenticatorState</code></td><td>The authenticator app's encrypted secret.</td></tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        If your column has another name, for example <code>PhoneNumber</code> instead of <code>Phone</code>, point the
+        interface at it with an explicit implementation. The table does not change.
+    </p>
+
+    <p><strong>2. The package adds its own tables to your <code>DbContext</code>, one call each.</strong> Add only the ones you use.</p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Call in <code>OnModelCreating</code></th><th>The table</th><th>Used by</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>ConfigureAuthSessions</code></td><td>One row per signed-in device. Your own class, derived from <code>AuthSession</code>, so you can add columns such as the device name or a push token.</td><td><code>AuthSessions</code></td></tr>
+            <tr><td><code>ConfigureAuthIdentifiers</code></td><td>The usernames, emails and phone numbers people sign in with.</td><td><code>AuthIdentifiers</code>, <code>AuthPasswordSignIn</code></td></tr>
+            <tr><td><code>ConfigureAuthThrottle</code></td><td>Counters for "too many attempts", shared by every server of your app.</td><td><code>AuthThrottle</code>, password sign-in, phone codes</td></tr>
+            <tr><td><code>ConfigureAuthChallenges</code></td><td>One-time codes sent by SMS.</td><td><code>PhoneCodes</code></td></tr>
+            <tr><td><code>ConfigureAuthProviderLinks</code></td><td>Google and Microsoft accounts linked to your accounts.</td><td><code>AuthProviderLinks</code></td></tr>
+        </tbody>
+    </MudSimpleTable>
+
+    <p>
+        <strong>3. You write the endpoints.</strong> Each class of the package does one job and returns a plain result,
+        such as <code>Sent</code>, <code>ResendTooSoon</code> or <code>Refreshed</code>, which you turn into the answer
+        your app expects.
+    </p>
+</DocSection>
+
+<DocSection Title="How signing in works">
+    <ol>
+        <li>The person proves who they are: a password, a code sent by SMS, or Google or Microsoft.</li>
+        <li>
+            You call <code>SignInAsync</code>. The package starts a <strong>session</strong> for that device and returns
+            two tokens:
+            <ul>
+                <li>
+                    The <strong>access token</strong> lasts 15 minutes by default. The app sends it with every request
+                    (<code>Authorization: Bearer ...</code>), and your services check it without the database.
+                </li>
+                <li>
+                    The <strong>refresh token</strong> lives on the device and is used for one thing: getting a new access
+                    token (<code>RefreshAsync</code>). The database keeps only its hash, so a copy of the database
+                    contains no token anyone can use.
+                </li>
+            </ul>
+        </li>
+        <li>
+            Signing out ends the session, and its refresh token stops working. An access token already given out
+            still works until it expires; for a sensitive action, ask <code>IsLiveAsync</code> whether its session
+            is still live. The access token carries the session's ID in its <code>sid</code> claim.
+        </li>
+    </ol>
+</DocSection>
+
+<DocSection Title="The keys">
+    <p>
+        The service that signs people in signs the access tokens with an RSA private key. The other services check
+        them with its public half. Make the keys once:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"using var rsa = RSA.Create(2048);
+
+// Auth:PrivateKey of the service that signs people in. Keep it secret.
+Console.WriteLine(Convert.ToBase64String(rsa.ExportRSAPrivateKey()));
+
+// Auth:PublicKey of every service that checks the tokens. It can be shared.
+Console.WriteLine(Convert.ToBase64String(rsa.ExportRSAPublicKey()));
+
+// Auth:RefreshTokenKey, Auth:ThrottleKey, Auth:PhoneCodeKey: 32 random bytes each, one per setting.
+Console.WriteLine(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));")" />
+    <p>
+        Keep the secrets out of <code>appsettings.json</code>: leave them empty there, and put the real values in user
+        secrets on your machine and in your hosting's configuration (for example Azure App Service settings).
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Auth"": {
+    ""PrivateKey"": """",
+    ""RefreshTokenKey"": """",
+    ""ThrottleKey"": """"
+  }
+}")" />
+</DocSection>
+
+<DocSection Title="Checking the tokens in your other services">
+    <p>
+        A service that only accepts the tokens installs <code>ShiftSoftware.ShiftIdentity.Auth.Validation</code> and
+        registers the bearer scheme with the issuer and the public key:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddShiftAuthBearer(token =>
+    {
+        token.Issuer = ""https://staff.example.com"";
+        token.PublicKeysBase64.Add(builder.Configuration[""Auth:PublicKey""]!);
+    });
+
+builder.Services.AddAuthorization();")" />
+    <p>
+        Add <code>app.UseAuthentication()</code> and <code>app.UseAuthorization()</code> as usual, and
+        <code>[Authorize]</code> works. A token is accepted when:
+    </p>
+    <ul>
+        <li>it is signed with one of the listed keys (RS256 only);</li>
+        <li>it names the issuer;</li>
+        <li>it has not expired. Expiry is checked exactly; the start time may be up to five minutes ahead of this server's clock, in case the clocks of two servers differ a little;</li>
+        <li>it names the audience, if you set <code>token.Audience</code>.</li>
+    </ul>
+    <p>A service that accepts tokens from two issuers gives the second scheme a name of its own:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddShiftAuthBearer(token =>
+    {
+        token.Issuer = ""https://staff.example.com"";
+        token.PublicKeysBase64.Add(builder.Configuration[""Staff:PublicKey""]!);
+    })
+    .AddShiftAuthBearer(""Members"", token =>
+    {
+        token.Issuer = ""https://members.example.com"";
+        token.PublicKeysBase64.Add(builder.Configuration[""Members:PublicKey""]!);
+    });")" />
+
+    <DocCallout Type="DocCalloutType.Tip">
+        A service that hosts ShiftIdentity calls <code>AddShiftIdentity</code>, which checks tokens with exactly these
+        rules. You do not need both.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Changing the signing key without signing anyone out">
+    <ol>
+        <li>Make a new key pair. Add the new public key to every service that checks tokens, next to the old one.</li>
+        <li>Make the new private key the signing key, and list the old public key as still accepted:</li>
+    </ol>
+    <DocCodeBlock Language="csharp" Code="@(@"var signingKeys = new SigningKeyRing(new SigningKeyRingOptions
+{
+    // The new key signs from now on.
+    PrivateKeyBase64 = builder.Configuration[""Auth:PrivateKey""]!,
+
+    // The old key's public half: tokens it signed keep working until they expire.
+    AcceptedPublicKeysBase64 = { builder.Configuration[""Auth:PreviousPublicKey""]! },
+});")" />
+    <ol start="3">
+        <li>Once the longest-lived access token signed with the old key has expired (15 minutes by default), remove the old key everywhere.</li>
+    </ol>
+    <p>Each token names the key that signed it, so a service always knows which key to check it with.</p>
+</DocSection>
+
+<DocSection Title="SQLite">
+    <p>
+        The tables work on SQL Server and on SQLite. On SQLite, tell each call so: <code>ForSqlServer = false</code>
+        on the table options (<code>AuthSessionTable</code>, <code>AuthIdentifierTable</code>,
+        <code>AuthChallengeTable</code>, <code>AuthProviderLinkTable</code>) and <code>forSqlServer: false</code> on
+        <code>ConfigureAuthThrottle</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="Which guide do I need?">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Who signs in</th><th>How</th><th>Guide</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Staff of a company</td>
+                <td>Username or email and a password, and an authenticator app if you want one. The way ShiftIdentity works.</td>
+                <td><a href="/guides/identity-auth-staff">Build a sign-in service like ShiftIdentity</a></td>
+            </tr>
+            <tr>
+                <td>Customers of a mobile app</td>
+                <td>Phone number and a code sent by SMS, and Google or Microsoft from the app. Many have no email.</td>
+                <td><a href="/guides/identity-auth-customers">Build sign-in for a customer app</a></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The parts mix freely: customers who sign in with a password use the password parts of the first guide with
+        the account class of the second.
+    </p>
+</DocSection>

@@ -1,0 +1,457 @@
+@page "/guides/identity-auth-customers"
+
+<DocPageMeta Title="Build sign-in for a customer app"
+             Section="Guides"
+             Order="90"
+             Status="DocPageStatus.Draft"
+             Description="Build the sign-in of a customer mobile app with ShiftIdentity.Auth: phone number and SMS code, your existing member and login tables, a session per device, Google sign-in from the app, and moving an existing app without signing anyone out."
+             Keywords="shiftidentity,auth,ShiftIdentity.Auth,customer,member,mobile app,phone,sms,otp,code,sign-in,login,session,device,push token,google,microsoft,legacy tokens,PhoneCodes,IPhoneCodeProvider,AuthSessions" />
+
+<DocSection Title="What you build">
+    <p>
+        This guide builds the sign-in of a customer mobile app, for example a loyalty or a shopping app. Members sign
+        in with their phone number and a code sent by SMS; many of them have no email. Each phone or tablet gets its
+        own session, with its platform, app version and push token. Members can also sign in with Google from the app
+        once they have linked it.
+    </p>
+    <p>
+        The app in this guide already has a <code>Members</code> table and a <code>MemberLogins</code> table, with its
+        own column names. The package works with them as they are. The last sections show how to move an app that
+        already has signed-in members without signing anyone out.
+    </p>
+    <p>
+        Read <a href="/guides/identity-auth">Sign-in building blocks</a> first: it explains the tokens and the keys
+        this guide uses.
+    </p>
+</DocSection>
+
+<DocSection Title="1. The member">
+    <p>
+        The member implements <code>IPhoneAuthAccount</code>. The package asks for <code>Phone</code>; this table calls
+        it <code>PhoneNumber</code>, so an explicit implementation points one at the other.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class Member : ShiftEntity<Member>, IPhoneAuthAccount
+{
+    // Your existing column, with your existing name.
+    public string PhoneNumber { get; set; } = """";
+
+    public string? FullName { get; set; }
+
+    public bool Blocked { get; set; }
+
+    public List<MemberLogin> Logins { get; set; } = [];
+
+    // The package asks for ""Phone"". Pointing it at PhoneNumber needs no change to the table.
+    string? IPhoneAuthAccount.Phone => PhoneNumber;
+
+    public bool CanSignIn => !Blocked && !IsDeleted;
+}")" />
+</DocSection>
+
+<DocSection Title="2. The logins">
+    <p>
+        One row per signed-in device, derived from <code>AuthSession</code>, with the app's own columns. The navigation
+        to the member is optional; when it is there, the package uses it, so there is one foreign key.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class MemberLogin : AuthSession<MemberLogin>
+{
+    public Member? Member { get; set; }
+
+    // Your own columns about the device.
+    public string? Platform { get; set; }
+
+    public string? AppVersion { get; set; }
+
+    public string? PushToken { get; set; }
+}")" />
+</DocSection>
+
+<DocSection Title="3. The DbContext">
+    <p>The login table keeps its name and its column names (<code>MemberID</code>, <code>LocalDeviceID</code>):</p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class MembersDb(DbContextOptions<MembersDb> options) : DbContext(options)
+{
+    public DbSet<Member> Members => Set<Member>();
+
+    public DbSet<MemberLogin> MemberLogins => Set<MemberLogin>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // The login table keeps the names it already has.
+        modelBuilder.ConfigureAuthSessions<MemberLogin, Member>(new AuthSessionTable
+        {
+            Name = ""MemberLogins"",
+            AccountColumn = ""MemberID"",
+            DeviceColumn = ""LocalDeviceID"",
+        });
+
+        // The one-time codes sent by SMS.
+        modelBuilder.ConfigureAuthChallenges();
+
+        // Counters for ""too many codes to this number"".
+        modelBuilder.ConfigureAuthThrottle();
+
+        // Google and Microsoft accounts linked to a member. Members may have no email.
+        modelBuilder.ConfigureAuthProviderLinks<Member>(new AuthProviderLinkTable
+        {
+            AccountColumn = ""MemberID"",
+            RequireEmail = false,
+        });
+    }
+}")" />
+    <p>
+        Add a migration. On a table that already exists, it adds the package's columns (the refresh token's hash,
+        when the device signed in, when it ended, and so on) and keeps every row.
+    </p>
+</DocSection>
+
+<DocSection Title="4. Sending the codes">
+    <p>
+        Tell the package how to deliver a code: implement <code>IPhoneCodeProvider</code> over your SMS service.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class SmsCodeSender(ISmsSender sms) : IPhoneCodeProvider
+{
+    // False: the package makes the code and checks it; this class only delivers it.
+    public bool ChecksCodes => false;
+
+    public Task<bool> SendAsync(PhoneCodeMessage message, CancellationToken cancellationToken) =>
+        sms.SendAsync(message.Phone, $""Your sign-in code is {message.Code}"", cancellationToken);
+}")" />
+    <p>
+        Some services (WhatsApp, some SMS providers) make and check the code themselves. Then return
+        <code>true</code> from <code>ChecksCodes</code>, send without a code (<code>message.Code</code> is null), and
+        implement <code>CheckAsync</code> by asking the service. The package still applies every limit below.
+    </p>
+</DocSection>
+
+<DocSection Title="5. Settings and registration">
+    <DocCodeBlock Language="csharp" Code="@(@"var issuer = ""https://members.example.com"";
+
+var signingKeys = new SigningKeyRing(new SigningKeyRingOptions
+{
+    PrivateKeyBase64 = builder.Configuration[""Auth:PrivateKey""]!,
+});
+
+var sessionOptions = new AuthSessionOptions<Member>
+{
+    Issuer = issuer,
+    RefreshTokenKey = Convert.FromBase64String(builder.Configuration[""Auth:RefreshTokenKey""]!),
+};
+
+var codeOptions = new PhoneCodeOptions
+{
+    Secret = Convert.FromBase64String(builder.Configuration[""Auth:PhoneCodeKey""]!),
+};
+
+// Turns ""(201) 555-0123"" and ""+1 201 555 0123"" into one number.
+builder.Services.AddShiftPhoneNumbers(o => o.DefaultRegion = ""US"");
+
+builder.Services.AddSingleton(signingKeys);
+builder.Services.AddScoped<IPhoneCodeProvider, SmsCodeSender>();
+
+builder.Services.AddScoped(sp => new AuthSessions<MemberLogin, Member>(
+    sp.GetRequiredService<MembersDb>(),
+    signingKeys,
+    sessionOptions));
+
+builder.Services.AddScoped(sp => new PhoneCodes(
+    sp.GetRequiredService<MembersDb>(),
+    sp.GetRequiredService<IPhoneCodeProvider>(),
+    codeOptions));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddShiftAuthBearer(
+        token =>
+        {
+            token.Issuer = issuer;
+
+            foreach (var key in signingKeys.PublicKeysBase64)
+                token.PublicKeysBase64.Add(key);
+        },
+        bearer => bearer.MapInboundClaims = false);
+
+builder.Services.AddAuthorization();")" />
+    <p>
+        <code>Auth:PhoneCodeKey</code> is 32 random bytes, like the other keys. The package stores the codes and the
+        numbers only as keyed hashes, so neither can be read from a copy of the database.
+    </p>
+</DocSection>
+
+<DocSection Title="6. Send a code">
+    <p>
+        Always normalise the number first, so that two spellings of one number are one number:
+        <code>(201) 555-0123</code> and <code>+1 201 555 0123</code> both become <code>+1 201-555-0123</code>.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/auth/phone/send-code"", async (
+    SendCodeRequest request,
+    HttpContext http,
+    IPhoneNumberService phones,
+    PhoneCodes codes,
+    CancellationToken ct) =>
+{
+    if (!phones.TryNormalize(request.Phone, out var phone, out _))
+        return Results.BadRequest(new { error = ""Not a phone number."" });
+
+    var sent = await codes.SendAsync(
+        new PhoneCodeRequest(""sign-in"", phone) { Address = http.Connection.RemoteIpAddress?.ToString() },
+        ct);
+
+    return sent.Status switch
+    {
+        PhoneCodeSendStatus.Sent => Results.Ok(new { sent.ExpiresAt, sent.ResendAfter }),
+        PhoneCodeSendStatus.ResendTooSoon => Results.Json(new { sent.ResendAfter }, statusCode: StatusCodes.Status429TooManyRequests),
+        PhoneCodeSendStatus.TooManySends => Results.StatusCode(StatusCodes.Status429TooManyRequests),
+        _ => Results.Problem(""The SMS could not be sent. Try again.""),
+    };
+});")" />
+    <p>The limits, which you can change on <code>PhoneCodeOptions</code>:</p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>CodeLength</code></td><td>6</td><td>Digits in a code.</td></tr>
+            <tr><td><code>Lifetime</code></td><td>5 minutes</td><td>How long a code works.</td></tr>
+            <tr><td><code>ResendWait</code></td><td>1 minute</td><td>How long before a new code can be sent to the same number.</td></tr>
+            <tr><td><code>MaxAttempts</code></td><td>5</td><td>Tries for one code. After that, a new code is needed.</td></tr>
+            <tr><td><code>SendsPerPhone</code></td><td>5 per hour</td><td>Codes one number can receive.</td></tr>
+            <tr><td><code>SendsPerAddress</code></td><td>20 per hour</td><td>Codes one IP address can ask for, to any numbers.</td></tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A new code replaces the previous one. If the SMS could not be sent, the person may ask again at once.
+    </p>
+</DocSection>
+
+<DocSection Title="7. Sign in with the code">
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/auth/phone/sign-in"", async (
+    PhoneSignInRequest request,
+    IPhoneNumberService phones,
+    PhoneCodes codes,
+    MembersDb db,
+    AuthSessions<MemberLogin, Member> sessions,
+    CancellationToken ct) =>
+{
+    if (!phones.TryNormalize(request.Phone, out var phone, out _))
+        return Results.BadRequest(new { error = ""Not a phone number."" });
+
+    // Each check counts as an attempt. A code is accepted once.
+    var checkedCode = await codes.CheckAsync(""sign-in"", phone, request.Code, ct);
+
+    if (!checkedCode.Accepted)
+        return Results.BadRequest(new { error = checkedCode.Status.ToString(), checkedCode.AttemptsLeft });
+
+    var member = await db.Members.SingleOrDefaultAsync(x => x.PhoneNumber == phone, ct);
+
+    // A new number is a new member.
+    if (member is null)
+    {
+        member = new Member { PhoneNumber = phone };
+
+        db.Members.Add(member);
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    var signedIn = await sessions.SignInAsync(member, request.DeviceID, ct, login =>
+    {
+        login.Platform = request.Platform;
+        login.AppVersion = request.AppVersion;
+        login.PushToken = request.PushToken;
+    });
+
+    // AccountUnavailable: the member is blocked.
+    if (signedIn.Status != AuthSignInStatus.SignedIn)
+        return Results.Forbid();
+
+    return Results.Ok(signedIn.Tokens);
+});")" />
+    <p>
+        <code>SignInAsync</code> ends the device's previous session if it had one, so a device always has one
+        session. The app sends its own <code>DeviceID</code>, a value it makes once and keeps.
+    </p>
+</DocSection>
+
+<DocSection Title="8. Refresh, sign out and devices">
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/auth/refresh"", async (
+    RefreshRequest request,
+    AuthSessions<MemberLogin, Member> sessions,
+    CancellationToken ct) =>
+{
+    // The app sends its version with every refresh, so the device list stays up to date.
+    var result = await sessions.RefreshAsync(request.RefreshToken, ct, login => login.AppVersion = request.AppVersion);
+
+    if (result.Status != AuthRefreshStatus.Refreshed)
+        return Results.Unauthorized();
+
+    return Results.Ok(result.Tokens);
+});")" />
+    <p>
+        Signing out, listing the devices, signing one out and signing out the others work exactly as in the staff
+        guide: see <a href="/guides/identity-auth-staff">Build a sign-in service like ShiftIdentity</a>, steps 8 and 9,
+        with <code>AuthSessions&lt;MemberLogin, Member&gt;</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="9. Sign in with Google from the app">
+    <p>
+        The app signs in with Google itself (with Google's SDK for Android or iOS) and sends the ID token to your
+        server. Register Google with your server's client ID and the client IDs of your apps:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var googleClient = new ProviderClient(
+    builder.Configuration[""Google:ClientId""]!,
+    builder.Configuration[""Google:ClientSecret""]!)
+{
+    // The client IDs of your Android and iOS apps: tokens they got from Google are accepted too.
+    AppClientIds = [builder.Configuration[""Google:AndroidClientId""]!, builder.Configuration[""Google:IosClientId""]!],
+};
+
+builder.Services.AddHttpClient();
+
+builder.Services.AddSingleton(sp => new GoogleTokenClient(
+    googleClient,
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient()));")" />
+    <p>A member who signed in with the phone links Google once:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/me/links/google"", [Authorize] async (
+    GoogleSignInRequest request,
+    ClaimsPrincipal user,
+    GoogleTokenClient google,
+    MembersDb db,
+    CancellationToken ct) =>
+{
+    var memberID = long.Parse(user.FindFirstValue(""sub"")!);
+
+    var identity = await google.ValidateAsync(request.IdToken, request.Nonce, ct);
+
+    if (identity is null)
+        return Results.Unauthorized();
+
+    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+    var link = await AuthProviderLinks.ReadForUpdateAsync(db, AuthProvider.Google, identity.Directory, identity.Subject, ct);
+
+    if (link is not null)
+    {
+        // Linked already, to this member or to another one.
+        return link.HoldsFor(memberID) ? Results.NoContent() : Results.Conflict();
+    }
+
+    db.Set<AuthProviderLink>().Add(new AuthProviderLink
+    {
+        ID = Guid.NewGuid(),
+        AccountID = memberID,
+        Provider = AuthProvider.Google,
+        TenantID = identity.Directory,
+        ObjectID = identity.Subject,
+        Email = identity.Email,
+        PersonalAccount = identity.PersonalAccount,
+        CreatedAt = DateTimeOffset.UtcNow,
+        LastUsedAt = DateTimeOffset.UtcNow,
+    });
+
+    await db.SaveChangesAsync(ct);
+    await transaction.CommitAsync(ct);
+
+    return Results.NoContent();
+});")" />
+    <p>After that, Google alone signs them in:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/auth/google"", async (
+    GoogleSignInRequest request,
+    GoogleTokenClient google,
+    MembersDb db,
+    AuthSessions<MemberLogin, Member> sessions,
+    CancellationToken ct) =>
+{
+    // Checks the token's signature, audience, expiry and nonce with Google's published keys.
+    var identity = await google.ValidateAsync(request.IdToken, request.Nonce, ct);
+
+    if (identity is null)
+        return Results.Unauthorized();
+
+    AuthProviderLink? link;
+
+    await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+    {
+        link = await AuthProviderLinks.ReadForUpdateAsync(db, AuthProvider.Google, identity.Directory, identity.Subject, ct);
+
+        if (link is not null)
+        {
+            link.LastUsedAt = DateTimeOffset.UtcNow;
+
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+    }
+
+    // Not linked yet: the app asks the member to sign in with the phone first, then link Google.
+    if (link is null)
+        return Results.NotFound();
+
+    var member = await db.Members.SingleAsync(x => x.ID == link.AccountID, ct);
+
+    var signedIn = await sessions.SignInAsync(member, request.DeviceID, ct, login => login.Platform = request.Platform);
+
+    return signedIn.Status == AuthSignInStatus.SignedIn
+        ? Results.Ok(signedIn.Tokens)
+        : Results.Forbid();
+});")" />
+    <p>
+        The link is to the Google account itself, not to its email, so it keeps working whatever email Google sends.
+        Microsoft works the same way with <code>MicrosoftTokenClient</code> and <code>AuthProvider.Microsoft</code>.
+    </p>
+
+    <DocCallout Type="DocCalloutType.Tip" Title="The nonce">
+        The nonce is a random value the app passes to Google and then to your server; Google puts it in the token.
+        For the best protection, have your server hand out the nonce and accept each one once, so a token that was
+        copied cannot be replayed.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="10. Moving an app that already has signed-in members">
+    <p>
+        If the app already gives out tokens, keep its behaviour while you switch: the same refresh token keeps
+        working, and nothing expires but the access token.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var sessionOptions = new AuthSessionOptions<Member>
+{
+    Issuer = issuer,
+
+    // The same refresh token keeps working; nothing expires but the access token.
+    RotateRefreshTokens = false,
+    RefreshTokenLifetime = null,
+    IdleTimeout = null,
+    AbsoluteLifetime = null,
+
+    // The refresh tokens the apps hold today keep working.
+    LegacyRefreshTokens = oldTokens,
+};")" />
+    <p>
+        The refresh tokens the apps hold today are in your old format. Tell the package how to read one: return the
+        ID of the login row it belongs to.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"// Reads a refresh token in the format your app issued before, and says which login row it belongs to.
+public class OldRefreshTokens(OldTokenReader reader) : ILegacyRefreshTokens
+{
+    public ValueTask<long?> FindSessionAsync(string refreshToken, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(reader.TryReadLoginID(refreshToken, out var loginID) ? loginID : (long?)null);
+}")" />
+    <p>
+        From then on, an old token keeps working: the app sends it, gets a new access token, and keeps using the same
+        refresh token. Existing login rows need no change. If you turn rotation on later, the next refresh of an old
+        token gives the app a new token in the package's format, and the app uses that one from then on.
+    </p>
+</DocSection>
+
+<DocSection Title="11. Clean up">
+    <p>
+        Used and expired codes and old attempt counters stay in the database until you delete them. Run this once a
+        day, for example from a timer function:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var dayAgo = DateTimeOffset.UtcNow.AddDays(-1);
+
+await PhoneCodes.DeleteExpiredAsync(db, dayAgo, ct);
+await new AuthThrottle(db).DeleteOlderThanAsync(dayAgo, ct);")" />
+</DocSection>

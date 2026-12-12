@@ -1,0 +1,647 @@
+@page "/guides/identity-auth-staff"
+
+<DocPageMeta Title="Build a sign-in service like ShiftIdentity"
+             Section="Guides"
+             Order="80"
+             Status="DocPageStatus.Draft"
+             Description="Build a staff sign-in service with ShiftIdentity.Auth: username or email and password, attempt limits, a session per device, a device list, sign-out, password change and an authenticator app."
+             Keywords="shiftidentity,auth,ShiftIdentity.Auth,staff,employee,password,username,email,sign-in,login,session,device,refresh token,sign out,change password,authenticator,totp,mfa,AuthPasswordSignIn,AuthSessions" />
+
+<DocSection Title="What you build">
+    <p>
+        This guide builds the sign-in of a staff app, "Acme Staff", the way ShiftIdentity works. Employees sign in
+        with a username or an email and a password. Each device (a laptop, a phone) gets its own session, an employee
+        can see their devices and sign any of them out, and changing the password signs out every other device. The
+        last section adds an authenticator app.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Endpoint</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>POST /employees</code></td><td>Creates an employee with a password.</td></tr>
+            <tr><td><code>POST /auth/sign-in</code></td><td>Checks the password and returns tokens.</td></tr>
+            <tr><td><code>POST /auth/refresh</code></td><td>Gives a new access token for the refresh token.</td></tr>
+            <tr><td><code>POST /auth/sign-out</code></td><td>Signs this device out.</td></tr>
+            <tr><td><code>GET /me/devices</code>, <code>DELETE /me/devices/{id}</code></td><td>Lists the devices; signs one out.</td></tr>
+            <tr><td><code>POST /me/sign-out-others</code></td><td>Signs out every other device.</td></tr>
+            <tr><td><code>POST /me/password</code></td><td>Changes the password.</td></tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Read <a href="/guides/identity-auth">Sign-in building blocks</a> first: it explains the tokens and the keys
+        this guide uses.
+    </p>
+</DocSection>
+
+<DocSection Title="1. Install the package">
+    <DocCodeBlock Language="bash" Code="@(@"dotnet add package ShiftSoftware.ShiftIdentity.Auth")" />
+</DocSection>
+
+<DocSection Title="2. The employee">
+    <p>
+        The account class is an ordinary entity of your app. It implements the interfaces for what it needs: a
+        password, an email, and a security state (the count of wrong passwords, and the version that signs the
+        employee out everywhere when it goes up).
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class Employee : ShiftEntity<Employee>, IPasswordAuthAccount, IEmailAuthAccount, IAuthSecurityState
+{
+    public string Username { get; set; } = """";
+
+    public string FullName { get; set; } = """";
+
+    public string? Email { get; set; }
+
+    public bool IsActive { get; set; } = true;
+
+    // The password's hash and salt. The package writes them; the password itself is never stored.
+    public byte[] PasswordHash { get; set; } = [];
+
+    public byte[] Salt { get; set; } = [];
+
+    public bool RequireChangePassword { get; set; }
+
+    // The security state: raising SecurityVersion signs the employee out everywhere,
+    // and the other two count wrong passwords.
+    public long SecurityVersion { get; set; }
+
+    public int FailedProofs { get; set; }
+
+    public DateTimeOffset? FailureWindowStart { get; set; }
+
+    // Who may sign in: the package asks this before it starts a session.
+    public bool CanSignIn => IsActive && !IsDeleted;
+}")" />
+    <p>
+        Here the security state is on the employee itself. You may keep it in a table of its own instead, keyed by the
+        employee's ID, as ShiftIdentity does.
+    </p>
+</DocSection>
+
+<DocSection Title="3. The sessions">
+    <p>
+        One row per signed-in device. Derive it from <code>AuthSession</code> and add any columns of your own.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class EmployeeSession : AuthSession<EmployeeSession>
+{
+    // Your own columns. Everything else (the refresh token's hash, when it signed in, when it ended) comes from AuthSession.
+    public string? DeviceName { get; set; }
+}")" />
+</DocSection>
+
+<DocSection Title="4. The DbContext">
+    <p>Add the package's tables with one call each:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class StaffDb(DbContextOptions<StaffDb> options) : DbContext(options)
+{
+    public DbSet<Employee> Employees => Set<Employee>();
+
+    public DbSet<EmployeeSession> EmployeeSessions => Set<EmployeeSession>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // One device per row: your EmployeeSession plus the package's columns.
+        modelBuilder.ConfigureAuthSessions<EmployeeSession, Employee>(new AuthSessionTable { Name = ""EmployeeSessions"" });
+
+        // The usernames and emails people sign in with. One value belongs to one account.
+        modelBuilder.ConfigureAuthIdentifiers<Employee>();
+
+        // Counters for ""too many attempts"", shared by every server of the app.
+        modelBuilder.ConfigureAuthThrottle();
+    }
+}")" />
+    <p>Then add a migration as usual. It creates the session table, the identifier table and the throttle table.</p>
+    <DocCodeBlock Language="bash" Code="@(@"dotnet ef migrations add AddSignIn
+dotnet ef database update")" />
+</DocSection>
+
+<DocSection Title="5. Settings and registration">
+    <p>
+        Three secrets: the signing key, a key for the refresh tokens, and a key for the attempt counters. Make them as
+        shown in <a href="/guides/identity-auth">Sign-in building blocks</a>, and keep them out of
+        <code>appsettings.json</code>.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var issuer = ""https://staff.example.com"";
+
+// The key that signs the access tokens. Other services get its public half.
+var signingKeys = new SigningKeyRing(new SigningKeyRingOptions
+{
+    PrivateKeyBase64 = builder.Configuration[""Auth:PrivateKey""]!,
+});
+
+var sessionOptions = new AuthSessionOptions<Employee>
+{
+    Issuer = issuer,
+    RefreshTokenKey = Convert.FromBase64String(builder.Configuration[""Auth:RefreshTokenKey""]!),
+    Claims = new EmployeeClaims(),
+}.UseSecurityState<Employee>();
+
+var passwordSignInOptions = new AuthPasswordSignInOptions
+{
+    Throttle = new AuthPasswordThrottle
+    {
+        Secret = Convert.FromBase64String(builder.Configuration[""Auth:ThrottleKey""]!),
+        PerIdentifier = 10,
+        PerAddress = 50,
+    },
+};
+
+builder.Services.AddSingleton(signingKeys);
+builder.Services.AddSingleton(new AuthProofBudget());
+builder.Services.AddSingleton(new AuthPasswords());
+
+builder.Services.AddScoped(sp => new AuthSessions<EmployeeSession, Employee>(
+    sp.GetRequiredService<StaffDb>(),
+    signingKeys,
+    sessionOptions));
+
+builder.Services.AddScoped(CreatePasswordSignIn);
+
+AuthPasswordSignIn CreatePasswordSignIn(IServiceProvider services)
+{
+    var db = services.GetRequiredService<StaffDb>();
+
+    return new AuthPasswordSignIn(
+        new AuthIdentifiers(db),
+        services.GetRequiredService<AuthProofBudget>(),
+        passwordSignInOptions,
+        new AuthThrottle(db));
+}
+
+// The service checks its own tokens too, for the endpoints that need a signed-in employee.
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddShiftAuthBearer(
+        token =>
+        {
+            token.Issuer = issuer;
+
+            foreach (var key in signingKeys.PublicKeysBase64)
+                token.PublicKeysBase64.Add(key);
+        },
+        bearer => bearer.MapInboundClaims = false);
+
+builder.Services.AddAuthorization();")" />
+    <ul>
+        <li><code>SigningKeyRing</code> signs the access tokens.</li>
+        <li><code>AuthSessionOptions</code> are the session rules. The defaults suit a staff app; the table at the end lists them.</li>
+        <li><code>UseSecurityState</code> ends an employee's sessions when their security version goes up, for example after a password change.</li>
+        <li><code>Throttle</code> limits sign-in attempts: 10 per username or email and 50 per IP address, in each 15 minutes.</li>
+        <li><code>MapInboundClaims = false</code> keeps the claim names as they are in the token (<code>sub</code>, <code>sid</code>).</li>
+    </ul>
+    <p>
+        The access token's subject (<code>sub</code>) is the employee's ID. To add claims of your own, such as the
+        name, implement <code>IAuthClaims</code>:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class EmployeeClaims : IAuthClaims<Employee>
+{
+    public ValueTask<IEnumerable<Claim>> GetClaimsAsync(Employee account, long sessionID, CancellationToken cancellationToken)
+    {
+        IEnumerable<Claim> claims =
+        [
+            new Claim(""name"", account.FullName),
+            new Claim(""username"", account.Username),
+        ];
+
+        return ValueTask.FromResult(claims);
+    }
+}")" />
+</DocSection>
+
+<DocSection Title="6. Create employees">
+    <p>
+        A new password is checked against the password rules, then hashed. The username and email go into the
+        identifier table, which makes sure no two accounts share one.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/employees"", async (NewEmployee request, StaffDb db, CancellationToken ct) =>
+{
+    // The rules for a new password: at least 15 characters, not a common password, not the username.
+    var failure = new AuthPasswordPolicy().Validate(request.Password, request.Username);
+
+    if (failure is not null)
+        return Results.BadRequest(new { error = failure.ToString() });
+
+    var hashed = AuthPasswordHash.Create(request.Password);
+
+    var employee = new Employee
+    {
+        Username = request.Username,
+        FullName = request.FullName,
+        Email = request.Email,
+        PasswordHash = hashed.Hash,
+        Salt = hashed.Salt,
+    };
+
+    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+    db.Employees.Add(employee);
+
+    // Saving gives the employee its ID.
+    await db.SaveChangesAsync(ct);
+
+    var identifiers = new AuthIdentifiers(db);
+
+    // A username counts as verified. Leaving the transaction without committing undoes everything.
+    if (await identifiers.SetAsync(employee.ID, AuthIdentifierKind.Username, request.Username, true, ct) != AuthIdentifierSetResult.Set)
+        return Results.Conflict(new { error = ""The username is taken."" });
+
+    // An email is not verified yet, so it cannot be used to sign in until it is.
+    if (request.Email is not null &&
+        await identifiers.SetAsync(employee.ID, AuthIdentifierKind.Email, request.Email, false, ct) != AuthIdentifierSetResult.Set)
+        return Results.Conflict(new { error = ""The email is taken."" });
+
+    await db.SaveChangesAsync(ct);
+    await transaction.CommitAsync(ct);
+
+    return Results.Ok(new { employee.ID });
+});")" />
+    <p>
+        An email signs in only after the employee has proven it is theirs. After they click the link you emailed,
+        call <code>new AuthIdentifiers(db).VerifyAsync(employee.ID, AuthIdentifierKind.Email, email, ct)</code> and
+        save. (Set <code>VerifiedOnly = false</code> on <code>AuthPasswordSignInOptions</code> if you do not verify
+        emails.)
+    </p>
+
+    <DocCallout Type="DocCalloutType.Note" Title="The password rules">
+        At least 15 characters and at most 128; any characters, spaces included; not a common password, not one
+        character repeated, and not the username. Passing your own list to <code>new AuthPasswordPolicy(...)</code>
+        blocks more passwords. A sign-in still accepts a password set before the rules.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="7. Sign in">
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/auth/sign-in"", async (
+    SignInRequest request,
+    HttpContext http,
+    StaffDb db,
+    AuthPasswordSignIn passwordSignIn,
+    AuthProofBudget budget,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    // 1. Find the account. The attempt is counted against the limits, whether the account exists or not.
+    var kind = request.Login.Contains('@') ? AuthIdentifierKind.Email : AuthIdentifierKind.Username;
+    var address = http.Connection.RemoteIpAddress?.ToString();
+
+    var start = await passwordSignIn.FindAsync(kind, request.Login, address, ct);
+
+    if (start.Status == AuthPasswordSignInStatus.Throttled)
+        return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+
+    if (start.Status == AuthPasswordSignInStatus.NotFound)
+        return Results.Unauthorized();
+
+    // 2. Check the password. Hashing is slow on purpose, so it runs before anything is locked.
+    var read = await db.Employees.AsNoTracking().SingleAsync(x => x.ID == start.AccountID, ct);
+
+    var check = passwordSignIn.Check(read, request.Password);
+
+    // 3. Decide with the row locked, so two sign-ins at once cannot both use the last attempt.
+    Employee employee;
+    AuthPasswordAdmission admission;
+
+    await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+    {
+        employee = await LockEmployeeAsync(db, read.ID, ct);
+
+        admission = passwordSignIn.Admit(check, employee, employee);
+
+        if (admission == AuthPasswordAdmission.Proven)
+        {
+            // Replaces a hash of an older form, and resets the wrong-password count.
+            passwordSignIn.Upgrade(check, employee);
+            budget.Clear(employee);
+        }
+
+        // Also saves a wrong password's count.
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    // WrongPassword, Exhausted (too many wrong passwords), CannotSignIn, or Stale (the password changed meanwhile).
+    if (admission != AuthPasswordAdmission.Proven)
+        return Results.Unauthorized();
+
+    // 4. Start a session for this device and return its tokens.
+    var signedIn = await sessions.SignInAsync(
+        employee,
+        request.DeviceID,
+        ct,
+        session => session.DeviceName = request.DeviceName);
+
+    if (signedIn.Status != AuthSignInStatus.SignedIn)
+        return Results.Unauthorized();
+
+    return Results.Ok(signedIn.Tokens);
+});")" />
+    <p>The two helpers used above and below:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"// Reads the employee and keeps the row locked until the transaction ends (SQL Server).
+// On SQLite, read it normally: SQLite lets one transaction write at a time.
+static Task<Employee> LockEmployeeAsync(StaffDb db, long id, CancellationToken ct) =>
+    db.Employees
+        .FromSql($""SELECT * FROM [Employees] WITH (UPDLOCK, HOLDLOCK) WHERE [ID] = {id}"")
+        .SingleAsync(ct);
+
+// The employee and the session (device) of the access token.
+static (long AccountID, long SessionID) Who(ClaimsPrincipal user) =>
+    (long.Parse(user.FindFirstValue(""sub"")!), long.Parse(user.FindFirstValue(""sid"")!));")" />
+    <p><strong>Why the steps are split up:</strong></p>
+    <ul>
+        <li>
+            <strong>Find</strong> counts the attempt before anything else, whether the username exists or not, and gives
+            the same answer for "no such user" and "email not verified". Someone guessing cannot tell which usernames
+            exist.
+        </li>
+        <li>
+            <strong>Check</strong> runs the password hash, which takes a moment on purpose so that stolen hashes are slow
+            to crack. It runs before the lock, so other requests never wait for it.
+        </li>
+        <li>
+            <strong>Admit</strong> decides with the employee's row locked. A wrong password is counted on the
+            employee; after 10 wrong passwords in 15 minutes every attempt is refused until the 15 minutes are over.
+            If the password changed while it was being checked, the answer is <code>Stale</code> and nothing is
+            counted.
+        </li>
+        <li>
+            <strong>Upgrade</strong> replaces a password hash of an older form with the current one. Passwords set by
+            ShiftIdentity before the current form keep working and are upgraded at their next sign-in.
+        </li>
+    </ul>
+</DocSection>
+
+<DocSection Title="8. Refresh and sign out">
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/auth/refresh"", async (
+    RefreshRequest request,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    var result = await sessions.RefreshAsync(request.RefreshToken, ct);
+
+    // Anything else means the session is over: the app shows the sign-in screen.
+    if (result.Status != AuthRefreshStatus.Refreshed)
+        return Results.Unauthorized();
+
+    return Results.Ok(result.Tokens);
+});
+
+app.MapPost(""/auth/sign-out"", async (
+    RefreshRequest request,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    // Needs only the refresh token, so it works after the access token has expired.
+    await sessions.SignOutAsync(request.RefreshToken, ct);
+
+    return Results.NoContent();
+});")" />
+    <p>
+        Each refresh returns a <strong>new</strong> refresh token; the app saves it and forgets the old one. If an old
+        refresh token is used again later, someone has a copy of it, and the session ends. Two refreshes sent at the
+        same moment (two browser tabs) both get the same new token, so this never signs out an honest user.
+    </p>
+</DocSection>
+
+<DocSection Title="9. Devices">
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapGet(""/me/devices"", [Authorize] async (
+    ClaimsPrincipal user,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    var (accountID, sessionID) = Who(user);
+
+    var devices = await sessions.ListAsync(accountID, ct);
+
+    return Results.Ok(devices.Select(x => new
+    {
+        x.ID,
+        x.DeviceName,
+        x.SignedInAt,
+        x.LastSeenAt,
+        ThisDevice = x.ID == sessionID,
+    }));
+});
+
+app.MapDelete(""/me/devices/{id:long}"", [Authorize] async (
+    long id,
+    ClaimsPrincipal user,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    var (accountID, _) = Who(user);
+
+    await sessions.RevokeAsync(accountID, id, SessionRevokeReason.SignedOutByAccount, ct);
+
+    return Results.NoContent();
+});
+
+app.MapPost(""/me/sign-out-others"", [Authorize] async (
+    ClaimsPrincipal user,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    var (accountID, sessionID) = Who(user);
+
+    var result = await sessions.SignOutOthersAsync(accountID, sessionID, ct);
+
+    // This device gets new tokens too, so a copy of it (an app restored from a backup) is signed out as well.
+    return result.Status == AuthSignOutOthersStatus.SignedOutOthers
+        ? Results.Ok(result.Tokens)
+        : Results.Unauthorized();
+});")" />
+</DocSection>
+
+<DocSection Title="10. Change the password">
+    <p>
+        The same idea as the sign-in: the slow work first, then the decision with the row locked. Setting the password
+        raises the employee's security version, so every other device is signed out.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapPost(""/me/password"", [Authorize] async (
+    ChangePasswordRequest request,
+    ClaimsPrincipal user,
+    StaffDb db,
+    AuthPasswordSignIn passwordSignIn,
+    AuthPasswords passwords,
+    AuthSessions<EmployeeSession, Employee> sessions,
+    CancellationToken ct) =>
+{
+    var (accountID, sessionID) = Who(user);
+
+    var read = await db.Employees.AsNoTracking().SingleAsync(x => x.ID == accountID, ct);
+
+    // The slow work first, outside the lock: check the current password, and check and hash the new one.
+    var check = passwordSignIn.Check(read, request.CurrentPassword);
+    var prepared = passwords.Prepare(read, read, read.Username, request.NewPassword);
+
+    if (prepared.Failure is not null)
+        return Results.BadRequest(new { error = prepared.Failure.ToString() });
+
+    Employee employee;
+
+    await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+    {
+        employee = await LockEmployeeAsync(db, accountID, ct);
+
+        // A wrong current password counts like a wrong password at sign-in.
+        if (passwordSignIn.Admit(check, employee, employee) != AuthPasswordAdmission.Proven)
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            return Results.Unauthorized();
+        }
+
+        // False when the password was changed from somewhere else in the meantime.
+        if (!passwords.Set(prepared, employee, employee))
+            return Results.Conflict();
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    // Set raised the security version. Signing this device in again gives it a fresh session
+    // and ends every other session of the employee now.
+    var current = await sessions.FindAsync(accountID, sessionID, ct);
+
+    var signedIn = await sessions.SignInAsync(
+        employee,
+        current?.DeviceID,
+        ct,
+        session => session.DeviceName = current?.DeviceName);
+
+    return Results.Ok(signedIn.Tokens);
+});")" />
+    <p>
+        An administrator who sets a password for an employee uses the same <code>Prepare</code> and <code>Set</code>,
+        with <code>requireChange: true</code> to make the employee choose a new one at the next sign-in
+        (<code>RequireChangePassword</code>).
+    </p>
+</DocSection>
+
+<DocSection Title="11. An authenticator app (optional)">
+    <p>
+        With an authenticator app (Google Authenticator, Microsoft Authenticator and others), signing in needs the
+        password and a six-digit code from the app. Add <code>IAuthenticatorState</code> to the employee's interfaces,
+        and these members:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"// Raised each time an authenticator is added or removed.
+public long FactorGeneration { get; set; }
+
+// The authenticator's secret, encrypted by the package. Null when the employee has none.
+public byte[]? ProtectedTotpSecret { get; set; }
+
+public int TotpProtectionVersion { get; set; }
+
+// The last code accepted, so the same code is never accepted twice.
+public long? LastAcceptedTotpStep { get; set; }
+
+// A new secret waiting for its first code. Your own column, not the package's.
+public byte[]? PendingTotpSecret { get; set; }
+
+long IAuthenticatorState.AccountID => ID;")" />
+    <p>Register the authenticator. Its key encrypts the secrets in your database:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"// Encrypts the secrets. Each key is 32 random bytes in Base64; list the old keys too when you add a new one.
+var protector = new AuthMaterialProtector(
+    builder.Configuration[""Auth:FactorKeys:ActiveKeyId""]!,
+    new Dictionary<string, string>
+    {
+        [""k1""] = builder.Configuration[""Auth:FactorKeys:k1""]!,
+    });
+
+// ""Acme Staff"" is the name the employee sees in the authenticator app.
+builder.Services.AddSingleton(new AuthAuthenticator(protector, ""Acme Staff""));")" />
+    <p>The employee turns it on in two steps: show the QR code, then confirm with a code from the app.</p>
+    <DocCodeBlock Language="csharp" Code="@(@"var totp = new AuthTotpPolicy();
+
+app.MapPost(""/me/authenticator"", [Authorize] async (
+    ClaimsPrincipal user,
+    StaffDb db,
+    AuthAuthenticator authenticator,
+    CancellationToken ct) =>
+{
+    var employee = await db.Employees.SingleAsync(x => x.ID == AccountOf(user), ct);
+
+    var setup = authenticator.Prepare(employee.Username, ""authenticator-setup"", totp);
+
+    // Keep the new secret until the employee proves the app has it.
+    employee.PendingTotpSecret = setup.ProtectedSecret;
+
+    await db.SaveChangesAsync(ct);
+
+    // Show the QR code, or the key to type in by hand.
+    return Results.Ok(new { setup.QrCodeSvg, setup.ManualKey });
+});
+
+app.MapPost(""/me/authenticator/confirm"", [Authorize] async (
+    ConfirmCodeRequest request,
+    ClaimsPrincipal user,
+    StaffDb db,
+    AuthAuthenticator authenticator,
+    CancellationToken ct) =>
+{
+    var employee = await db.Employees.SingleAsync(x => x.ID == AccountOf(user), ct);
+
+    if (employee.PendingTotpSecret is null)
+        return Results.BadRequest();
+
+    var secret = authenticator.ReadPending(employee.PendingTotpSecret, ""authenticator-setup"");
+
+    try
+    {
+        if (!authenticator.VerifyPending(secret, request.Code, totp, out var step))
+            return Results.BadRequest(new { error = ""Wrong code."" });
+
+        authenticator.Activate(employee, secret, step);
+    }
+    finally
+    {
+        CryptographicOperations.ZeroMemory(secret);
+    }
+
+    employee.PendingTotpSecret = null;
+
+    await db.SaveChangesAsync(ct);
+
+    return Results.NoContent();
+});")" />
+    <p>
+        At sign-in, step 3 checks the code too. This example takes the code in the same request as the password;
+        ShiftIdentity asks for it in a second step, after the password.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var admission = passwordSignIn.Admit(check, employee, employee);
+
+if (admission == AuthPasswordAdmission.Proven &&
+    employee.ProtectedTotpSecret is not null &&
+    !authenticator.Accept(employee, code, totp))
+{
+    // A wrong code counts like a wrong password.
+    budget.Fail(employee);
+
+    admission = AuthPasswordAdmission.WrongPassword;
+}
+
+if (admission == AuthPasswordAdmission.Proven)
+{
+    passwordSignIn.Upgrade(check, employee);
+    budget.Clear(employee);
+}")" />
+    <p>Each code is accepted once. To turn the authenticator off, call <code>AuthAuthenticator.Remove(employee)</code> and save.</p>
+</DocSection>
+
+<DocSection Title="Session settings">
+    <p>The settings of <code>AuthSessionOptions</code>, with their defaults:</p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>AccessTokenLifetime</code></td><td>15 minutes</td><td>How long an access token works.</td></tr>
+            <tr><td><code>RotateRefreshTokens</code></td><td>true</td><td>A new refresh token on every refresh, and an old one used again ends the session. Needs <code>RefreshTokenKey</code>.</td></tr>
+            <tr><td><code>RefreshTokenLifetime</code></td><td>30 days</td><td>How long one refresh token works; null for no limit.</td></tr>
+            <tr><td><code>IdleTimeout</code></td><td>14 days</td><td>A device not used for this long is signed out; null for no limit.</td></tr>
+            <tr><td><code>AbsoluteLifetime</code></td><td>90 days</td><td>A session ends this long after its sign-in, whatever it does; null for no limit.</td></tr>
+            <tr><td><code>DeleteEndedSessions</code></td><td>false</td><td>False keeps ended sessions, with the reason, for a "recent sign-outs" list; true deletes them.</td></tr>
+            <tr><td><code>Audience</code></td><td>none</td><td>The <code>aud</code> claim of the access tokens.</td></tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
