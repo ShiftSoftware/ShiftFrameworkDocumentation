@@ -28,7 +28,8 @@
 <DocSection Title="1. The member">
     <p>
         The member implements <code>IPhoneAuthAccount</code>. The package asks for <code>Phone</code>; this table calls
-        it <code>PhoneNumber</code>, so an explicit implementation points one at the other.
+        it <code>PhoneNumber</code>, so an explicit implementation points one at the other, both ways: the package reads
+        the phone to send codes and writes it when a member registers or changes it.
     </p>
     <DocCodeBlock Language="csharp" Code="@(@"public class Member : ShiftEntity<Member>, IPhoneAuthAccount
 {
@@ -42,7 +43,11 @@
     public List<MemberLogin> Logins { get; set; } = [];
 
     // The package asks for ""Phone"". Pointing it at PhoneNumber needs no change to the table.
-    string? IPhoneAuthAccount.Phone => PhoneNumber;
+    string? IPhoneAuthAccount.Phone
+    {
+        get => PhoneNumber;
+        set => PhoneNumber = value ?? """";
+    }
 
     public bool CanSignIn => !Blocked && !IsDeleted;
 }")" />

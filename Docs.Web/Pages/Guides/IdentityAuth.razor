@@ -65,8 +65,8 @@
         <tbody>
             <tr><td><code>IAuthAccount</code></td><td><code>ID</code>, and <code>CanSignIn</code>: false when the account is blocked or deleted. Every account has it.</td></tr>
             <tr><td><code>IPasswordAuthAccount</code></td><td>The password's hash and salt, and whether a new password is due.</td></tr>
-            <tr><td><code>IPhoneAuthAccount</code></td><td>The phone number the codes go to.</td></tr>
-            <tr><td><code>IEmailAuthAccount</code></td><td>The email address.</td></tr>
+            <tr><td><code>IPhoneAuthAccount</code></td><td>The phone number the codes go to, readable and settable: the package writes it when an account registers or changes it.</td></tr>
+            <tr><td><code>IEmailAuthAccount</code></td><td>The email address, readable and settable, like the phone.</td></tr>
             <tr><td><code>IAuthSecurityState</code></td><td>A security version (raise it to sign the account out everywhere) and a count of wrong passwords. On the account itself, or in a table of yours keyed by the account ID.</td></tr>
             <tr><td><code>IAuthenticatorState</code></td><td>The authenticator app's encrypted secret.</td></tr>
         </tbody>
