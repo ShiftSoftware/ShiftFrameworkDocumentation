@@ -1,0 +1,1042 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.TypeAuth.Core</name>
+    </assembly>
+    <members>
+        <member name="F:ShiftSoftware.TypeAuth.Core.Access.Read">
+            <summary>
+            Read-only access.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.Access.Write">
+            <summary>
+            Write (create/update) access.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.Access.Delete">
+            <summary>
+            Delete access.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.Access.Maximum">
+            <summary>
+            Full/maximum access. Used for boolean actions and wildcard grants.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessibleItemsByAccess.For(ShiftSoftware.TypeAuth.Core.Access)">
+            <summary>
+            Returns the accessible-items set for a given <see cref="T:ShiftSoftware.TypeAuth.Core.Access"/> level, so a caller can select the level
+            once and reuse the result instead of branching on <see cref="T:ShiftSoftware.TypeAuth.Core.Access"/> at each call site.
+            </summary>
+            <param name="access">The access level to select.</param>
+            <returns>The matching set: <see cref="P:ShiftSoftware.TypeAuth.Core.AccessibleItemsByAccess.Read"/> / <see cref="P:ShiftSoftware.TypeAuth.Core.AccessibleItemsByAccess.Write"/> / <see cref="P:ShiftSoftware.TypeAuth.Core.AccessibleItemsByAccess.Delete"/> / <see cref="P:ShiftSoftware.TypeAuth.Core.AccessibleItemsByAccess.Maximum"/>.</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="access"/> is not a defined level.</exception>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessibleItemsResult.HasAccessTo``1(System.Func{System.String,``0},System.Nullable{``0}[])">
+            <summary>
+            Row-check twin of the <c>WhereIn</c>/<c>WhereAccessible</c> query appliers: returns <see langword="true"/>
+            when the caller can reach an entity via <em>any one</em> of its key columns. <see cref="P:ShiftSoftware.TypeAuth.Core.AccessibleItemsResult.WildCard"/> ⇒ always
+            <see langword="true"/>; otherwise the accessible ids are decoded with <paramref name="idConverter"/>
+            (<see cref="F:ShiftSoftware.TypeAuth.Core.TypeAuthContext.EmptyOrNullKey"/> ⇒ <see langword="null"/>, so a <see langword="null"/> key matches)
+            and the entity is reachable if any of <paramref name="keys"/> is in that set.
+            </summary>
+            <remarks>
+            Takes the <em>same</em> <c>string → TKey</c> converter as <c>WhereAccessible</c> / <see cref="M:ShiftSoftware.TypeAuth.Core.AccessibleItemsResult.ConvertIds``1(System.Func{System.String,``0})"/>,
+            so one declaration drives both the query and row paths (one source, two emissions). Pass a single key for a plain
+            membership check; pass several (e.g. owner + intermediary) for an OR.
+            </remarks>
+            <typeparam name="TKey">The (non-nullable) key type, e.g. <see cref="T:System.Int64"/>.</typeparam>
+            <param name="idConverter">Converts an accessible id string into <typeparamref name="TKey"/> (same as the query path).</param>
+            <param name="keys">One or more (nullable) entity keys (a <see langword="params"/> array). At least one is required.</param>
+            <returns><see langword="true"/> if wildcard, or if any key is in the accessible set.</returns>
+            <exception cref="T:System.ArgumentNullException"><paramref name="idConverter"/> or <paramref name="keys"/> is <see langword="null"/>.</exception>
+            <exception cref="T:System.ArgumentException"><paramref name="keys"/> is empty.</exception>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.AccessTreeComparer">
+            <summary>
+            Compares stored access-tree grants and finds permission gaps between contexts.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeComparer.Equivalent(System.String,System.String)">
+            <summary>
+            Compares stored grants without requiring registered action trees.
+            </summary>
+            <remarks>
+            Object keys are order-independent. Arrays containing only recognized access values are sets,
+            including the numeric and named forms accepted by TypeAuth. Null, blank and JSON null documents
+            are equivalent to an empty root object. Numbers use TypeAuth's JSON parsing rules; quoted values
+            remain text. Wildcards, per-record IDs, unknown nodes and nested empty values remain distinct.
+            This does not compare effective permissions or classify additions and reductions. Other arrays
+            retain their order. Invalid JSON, including duplicate object keys, is compared as ordinal text.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeComparer.FindInAccessibleActionsOn(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)">
+            <summary>
+            Returns the actions and access levels present in <paramref name="typeAuthContextToCompare"/> but not granted in this context.
+            </summary>
+            <remarks>
+            The rule is the one saves use: the compared tree is within this context when reducing it against this context
+            (<see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateAccessTree(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/>) drops nothing it grants. What the reduction would drop is reported
+            per action: tick lists, wildcards, rows (the self and empty-or-null rows included) and text values of every combine rule.
+            A context built from several trees, such as a user's own tree and assigned trees, is within this context when each
+            of its trees is, as each one's assignment is checked. Each tree is reduced on its own: one tree can't hold what
+            several grant together (rows beyond a dynamic action's wildcard, grants beneath a group wildcard that go further),
+            so reducing them as one would drop those and report them as missing. What the trees lose is merged per action.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.AccessTreeEditor">
+            <summary>
+            Extension methods for modifying access values and toggling permissions on a <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/>'s action bank.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.SetAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String,System.String)">
+            <summary>
+            Sets the text access value for the given action, constrained by the specified maximum.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.SetAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String,System.String,System.String)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.SetAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String,System.String)"/>
+            <param name="typeAuthContext">The context to modify.</param>
+            <param name="theAction">The dynamic text action to set.</param>
+            <param name="Id">The data item ID.</param>
+            <param name="value">The value to assign.</param>
+            <param name="maximumValue">The maximum allowed value.</param>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.CanChangeAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String)">
+            <summary>
+            Whether someone holding <paramref name="maximumValue"/> can change the text access value for the given action: the
+            value is within it. A value beyond it couldn't be set back once changed, and
+            <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.SetAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String,System.String)"/> with the same maximum would cut it down.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.CanChangeAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String,System.String)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.CanChangeAccessValue(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String)"/>
+            <param name="typeAuthContext">The context holding the value.</param>
+            <param name="theAction">The dynamic text action.</param>
+            <param name="Id">The data item ID.</param>
+            <param name="maximumValue">The value held by whoever would change it.</param>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeEditor.ToggleAccess(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access,System.String)">
+            <summary>
+            Toggles the specified access level on or off for the given action.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator">
+            <summary>
+            Extension methods for serializing a <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/>'s action bank back into an access tree JSON string.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateAccessTree(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)">
+            <summary>
+            Generates an access tree JSON string by intersecting this context's permissions with a reducer, optionally preserving permissions from a third context.
+            </summary>
+            <remarks>
+            The output does not depend on the order the access trees were added in, as long as each text action's
+            <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.TextCombine"/> doesn't (see <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.TextCombineAssert"/>). Text values are reduced, and
+            preserved, per value and per row with that rule.
+            The reducer and the preserver can be built from several trees, as a saver's rights are. The source can't: one tree
+            can't hold everything several trees grant together (rows beyond a dynamic action's wildcard, grants beneath a group
+            wildcard that go further), so a tree generated from them would grant less than they do, and comparing it with them
+            would report what they grant as missing. Generate each tree on its own, as
+            <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeComparer.FindInAccessibleActionsOn(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/> does, and decide and show with the context itself.
+            </remarks>
+            <param name="typeAuthContext">The source context whose permissions are being serialized.</param>
+            <param name="reducer">Context that constrains the output — only permissions present in both the source and reducer are included.</param>
+            <param name="preserver">Optional context whose permissions are preserved even if the reducer would remove them.</param>
+            <exception cref="T:System.InvalidOperationException">The source context is built from more than one access tree.</exception>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateMergedAccessTree(ShiftSoftware.TypeAuth.Core.TypeAuthContext)">
+            <summary>
+            Writes out what a context built from several access trees grants, as far as one tree can hold it: where the trees
+            grant more beneath a wildcard than the wildcard does, what is beneath it is written instead. Rows that go beyond a
+            dynamic action's wildcard can't be written next to it and are left out, so the tree can grant less than the context.
+            Nothing decides or shows with it: the merge's tests pin how several trees are written together.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateAccessTreeWithReport(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)">
+            <summary>
+            Generates the access tree as <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateAccessTree(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/> does, and reports how it differs from what this context
+            grants: what it leaves out because the reducer can't grant it, and what it keeps from the preserver because the
+            reducer couldn't give it back.
+            </summary>
+            <remarks>
+            A host that saves a tree only as it was submitted refuses the save unless <see cref="P:ShiftSoftware.TypeAuth.Core.AccessTreeReport.IsAsSubmitted"/>.
+            For that, the submitted tree must hold what the saver leaves untouched, beyond their reach too: a client that reduces
+            the tree against the saver before submitting it leaves those out, and they are reported as kept.
+            </remarks>
+            <param name="typeAuthContext">The submitted tree.</param>
+            <param name="reducer">The saver.</param>
+            <param name="preserver">The stored tree, on an update.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.AccessTreeReport">
+            <summary>
+            An access tree generated for a save, and how it differs from the submitted tree.
+            See <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateAccessTreeWithReport(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeReport.AccessTree">
+            <summary>
+            The tree to store, as <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeGenerator.GenerateAccessTree(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/> writes it.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeReport.Dropped">
+            <summary>
+            What the submitted tree grants that the tree doesn't: what the saver can't grant, worded as
+            <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeComparer.FindInAccessibleActionsOn(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/> words it, and what they could grant but can't be saved
+            next to what is kept ("(not applied: ...)").
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeReport.Kept">
+            <summary>
+            What the tree grants that the submitted tree doesn't: stored grants the saver couldn't give back ("Write, Delete",
+            "You can't lower 90", "You can't remove /"), and those kept with them ("(kept with ...)").
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeReport.IsAsSubmitted">
+            <summary>
+            Whether the tree grants exactly what was submitted: nothing dropped and nothing kept, counting every access an
+            action can be given, every row and value, and every group wildcard. Maximum on a read-write-delete action, which
+            grants nothing, doesn't count, as in <see cref="M:ShiftSoftware.TypeAuth.Core.AccessTreeComparer.FindInAccessibleActionsOn(ShiftSoftware.TypeAuth.Core.TypeAuthContext,ShiftSoftware.TypeAuth.Core.TypeAuthContext)"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.AccessTreeChange">
+            <summary>
+            One line of an <see cref="T:ShiftSoftware.TypeAuth.Core.AccessTreeReport"/>: an action, or a group's wildcard, and what of it differs.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeChange.Name">
+            <summary>
+            The action's name, or the group's.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeChange.Path">
+            <summary>
+            The action's path, or the group's.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeChange.Action">
+            <summary>
+            The action, or null for a group's wildcard.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.AccessTreeChange.Description">
+            <summary>
+            What differs: "Write, Delete", "B: Read", "You can't lower 90", "Read (on the whole group)".
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.AccessTreeChange.ToString">
+            <inheritdoc/>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.ActionBase">
+            <summary>
+            Base class for all action types in the TypeAuth access control system.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ActionBase.Name">
+            <summary>
+            Friendly name for identifying the Action.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ActionBase.Path">
+            <summary>
+            Dot-delimited path that uniquely identifies this action within the action tree hierarchy.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ActionBase.Description">
+            <summary>
+            Additional description about the Action
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ActionBase.Type">
+            <summary>
+            Not all actions are the same. They could be a bool, Read/Write combo, or a more complicated data structure represented as a String.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.Action">
+            <summary>
+            Action is the smallest unit that can be used in the TypeAuth Access Control System
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicAction">
+            <summary>
+            An action that supports instance-level (per-ID) access control for individual data items.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.DynamicAction.Id">
+            <summary>
+            The unique identifier for the data item (or Row). This is useful for Dynamic Actions
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.DynamicAction.Expand(System.Collections.Generic.List{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.Boolean,System.Boolean)">
+            <summary>
+            Populates the expandable items for this dynamic action. Each item represents a data entity that can be individually granted or denied access.
+            </summary>
+            <param name="items">Key-value pairs where the key is the item ID and the value is its display name.</param>
+            <param name="addSelf">If true, adds a "Self" entry that resolves to the current user's own ID at evaluation time.</param>
+            <param name="addEmptyOrNull">If true, adds an "Unassigned" entry for items with no assigned owner.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.BooleanAction">
+            <summary>
+            An action with simple on/off access. Equivalent to <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ReadAction"/> under the hood.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicBooleanAction">
+            <summary>
+            A dynamic (per-ID) action with simple on/off access.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DecimalAction">
+            <summary>
+            A <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.TextAction"/> specialized for decimal values, combined with <see cref="P:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.MaxDecimal"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.DecimalAction.#ctor(System.String,System.String,System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
+            <param name="name">Friendly display name.</param>
+            <param name="description">Optional description.</param>
+            <param name="minimumAccess">The decimal value representing no access.</param>
+            <param name="maximumAccess">The decimal value representing full access.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicDecimalAction">
+            <summary>
+            A <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction"/> specialized for decimal values, combined with <see cref="P:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.MaxDecimal"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.DynamicDecimalAction.#ctor(System.String,System.String,System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
+            <param name="name">Friendly display name.</param>
+            <param name="description">Optional description.</param>
+            <param name="minimumAccess">The decimal value representing no access.</param>
+            <param name="maximumAccess">The decimal value representing full access.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.ITextAccessProperties">
+            <summary>
+            Shared contract for text-based action properties.
+            Implemented by both <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.TextAction"/> and <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction"/>
+            to eliminate duplication of <c>MaximumAccess</c>, <c>MinimumAccess</c> and <c>Combine</c>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ITextAccessProperties.MaximumAccess">
+            <summary>
+            For non-standard Action Types the Maximum (Or Full Access) should be specified.
+            Example: When defining an Action for Discount Percentage. The MaximumAccess is 100.
+            This is especially important for determining the Access of a child Action when it's Parent Action Tree is Granted.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ITextAccessProperties.MinimumAccess">
+            <summary>
+            For non-standard Action Types the Minimum (Or No Access) should be specified.
+            Example: When defining an Action for Discount Percentage. The MinimumAccess is 0.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.ITextAccessProperties.Combine">
+            <summary>
+            How the values of a user's trees are combined, and what a saver can give.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.ReadAction">
+            <summary>
+            An action that supports only Read access.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction">
+            <summary>
+            A dynamic (per-ID) action that supports only Read access.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction">
+            <summary>
+            An action that supports Read and Write access levels.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction">
+            <summary>
+            A dynamic (per-ID) action that supports Read and Write access levels.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction">
+            <summary>
+            An action that supports Read, Write, and Delete access levels.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction">
+            <summary>
+            A dynamic (per-ID) action that supports Read, Write, and Delete access levels.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.TextAction">
+            <summary>
+            An action with a custom string-based access value, bounded by minimum and maximum values.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.MaximumAccess">
+            <summary>
+            For non-standard Action Types the Maximum (Or Full Access) should be specified.
+            Example: When defining an Action for Discount Percentage. The MaximumAcess is 100.
+            This is especially important for determining the Access of a child Action when it's Parent Action Tree is Granted.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.MinimumAccess">
+            <summary>
+            For non-standard Action Types the Minimum (Or No Access) should be specified.
+            Example: When defining an Action for Discount Percentage. The MinimumAcess is 0.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.Combine">
+            <summary>
+            How the values of a user's trees are combined, and what a saver can give.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.Comparer">
+            <summary>
+            The winner of a <see cref="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Pick(System.Func{System.String,System.String,System.String})"/> rule, or null.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.Merger">
+            <summary>
+            The union of a <see cref="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.List(System.String,System.Func{System.String,System.String,System.Boolean})"/> rule, or null.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextAction.#ctor(System.String,System.String,System.String,System.String,System.Func{System.String,System.String,System.String},System.Func{System.String,System.String,System.String})">
+            <summary>
+            Removed in 2.0: pass a <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.TextCombine"/> as the second argument.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextAction.#ctor(System.String,ShiftSoftware.TypeAuth.Core.Actions.TextCombine,System.String,System.String,System.String)">
+            <param name="name">Friendly display name.</param>
+            <param name="combine">How the values of a user's trees are combined, and what a saver can give.</param>
+            <param name="description">Optional description.</param>
+            <param name="minimumAccess">The value representing no access.</param>
+            <param name="maximumAccess">The value representing full access.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction">
+            <summary>
+            A dynamic (per-ID) action with a custom string-based access value, bounded by minimum and maximum values.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.MaximumAccess">
+            <summary>
+            For non-standard Action Types the Maximum (Or Full Access) should be specified.
+            Example: When defining an Action for Discount Percentage. The MaximumAcess is 100.
+            This is especially important for determining the Access of a child Action when it's Parent Action Tree is Granted.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.MinimumAccess">
+            <summary>
+            For non-standard Action Types the Minimum (Or No Access) should be specified.
+            Example: When defining an Action for Discount Percentage. The MinimumAcess is 0.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.Combine">
+            <summary>
+            How the values of a user's trees are combined, and what a saver can give. It applies to each row.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.Comparer">
+            <inheritdoc cref="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.Comparer"/>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.Merger">
+            <inheritdoc cref="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.Merger"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.#ctor(System.String,System.String,System.String,System.String,System.Func{System.String,System.String,System.String},System.Func{System.String,System.String,System.String})">
+            <summary>
+            Removed in 2.0: pass a <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.TextCombine"/> as the second argument.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction.#ctor(System.String,ShiftSoftware.TypeAuth.Core.Actions.TextCombine,System.String,System.String,System.String)">
+            <param name="name">Friendly display name.</param>
+            <param name="combine">How the values of a user's trees are combined, and what a saver can give. It applies to each row.</param>
+            <param name="description">Optional description.</param>
+            <param name="minimumAccess">The value representing no access.</param>
+            <param name="maximumAccess">The value representing full access.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.TextCombine">
+            <summary>
+            How a text action's values are combined when a user holds several access trees. The same rule decides what a saver
+            can give: saving a tree keeps what the saver's value covers, keeps a stored value the saver couldn't have given, and
+            assigning a tree is allowed only when nothing of it would be dropped.
+            </summary>
+            <remarks>
+            Every rule only widens: a user with more trees never holds less. Delegated administration depends on that.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Pick(System.Func{System.String,System.String,System.String})">
+            <summary>
+            One value wins. <paramref name="winner"/> returns the greater of two values and must not depend on their order:
+            <c>winner(a, b)</c> and <c>winner(b, a)</c> give the same value. Either value can be null.
+            A value is within the saver's when the saver's value wins over it.
+            </summary>
+            <remarks>Check the order independence in your own tests with <see cref="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombineAssert.OrderIndependent(ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String[])"/>.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.List(System.String,System.Func{System.String,System.String,System.Boolean})">
+            <summary>
+            A list of entries joined by <paramref name="separator"/>, combined as a union.
+            <paramref name="covers"/>(held, entry) says whether an entry the saver holds covers another entry,
+            for example a path covers itself and every path under it.
+            </summary>
+            <remarks>
+            The action's minimum access is "nothing" and is left out of lists. Its maximum access covers every entry.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.MaxDecimal">
+            <summary>
+            The greatest decimal wins. Values are parsed with the invariant culture. This is what <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.DecimalAction"/> uses.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.UnionList(System.String)">
+            <summary>
+            A list of entries joined by <paramref name="separator"/>, combined as a union, where an entry covers only itself
+            (and the action's maximum covers every entry).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Fold(System.Collections.Generic.IEnumerable{System.String},System.String,System.String)">
+            <summary>
+            The value of several trees: each non-null value combined with the next. A single value is returned as it is.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Within(System.String,System.String,System.String,System.String)">
+            <summary>
+            Whether <paramref name="value"/> is within <paramref name="held"/>: nothing of it goes beyond what is held.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.NotCovered(System.String,System.String,System.String,System.String)">
+            <summary>
+            The entries of <paramref name="value"/> that <paramref name="held"/> doesn't cover. Lists only.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Reduce(System.String,System.String,System.String,System.String)">
+            <summary>
+            Limits a submitted value to what the saver holds. A list value that is within it is returned as it is; one value
+            is returned as its rule writes it (the winner of it and itself), as before 2.0.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Preserve(System.String,System.String,System.String,System.String,System.String)">
+            <summary>
+            On an update: what of the stored value the saver couldn't have given is kept. For one value, the stored value is
+            kept as it is; for a list, the stored entries the saver doesn't cover are added to the result.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Actions.TextCombineAssert">
+            <summary>
+            Checks for hosts' own tests.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombineAssert.OrderIndependent(ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String[])">
+            <summary>
+            Combines <paramref name="values"/>, as one value per access tree, in every order, and throws when two orders give
+            different values. A <see cref="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombine.Pick(System.Func{System.String,System.String,System.String})"/> rule that returns the last value is a last-assigned-wins rule
+            under another name, which the compiler can't catch.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombineAssert.OrderIndependent(ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.Actions.TextCombineAssert.OrderIndependent(ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String[])"/>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.ActionTree">
+            <summary>
+            Used for organizing Actions in a hierarchical (Tree) structure.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTree.Name">
+            <summary>
+            Friendly name for identifying the Action Tree.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTree.Description">
+            <summary>
+            Additional description about the Action Tree.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ActionTree.#ctor(System.String,System.String)">
+            <param name="name">Friendly display name for the action tree.</param>
+            <param name="description">Description of what actions this tree contains.</param>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.DynamicActionTree">
+            <summary>
+            Marks an action tree class as containing dynamic actions.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.ActionTreeHelper">
+            <summary>
+            Reads the actions that an action tree class declares. An action tree declares an action as
+            a public static field whose value is an <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ActionBase"/>. This class is the single
+            owner of that convention: the context builder uses it when it builds the tree, and other
+            libraries can use it to find an action from a tree type and a field name — for example at
+            service registration time, before any <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/> exists.
+            </summary>
+            <remarks>
+            These methods only look at the given class itself. They do not search nested action tree
+            classes — pass the nested class directly. For lookups on a built context by dot-delimited
+            path (for example an action name that arrives as data at request time), use
+            <see cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.FindActionTreeNode(System.String)"/> instead.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ActionTreeHelper.GetDeclaredActions(System.Type)">
+            <summary>
+            Returns every action the class declares, as (field name, action) pairs. The order is
+            whatever reflection reports for the fields — usually declaration order, but that is
+            not guaranteed, so do not build position-dependent logic on it. Public static fields
+            whose value is not an <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ActionBase"/> are skipped. The returned actions are
+            the field instances themselves, so they are the same objects a built
+            <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/> checks against.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ActionTreeHelper.FindDeclaredAction(System.Type,System.String)">
+            <summary>
+            Finds the action that the class declares under the given field name. The name must
+            match exactly (case-sensitive). Returns <c>null</c> when the class has no such field,
+            or when the field's value is not an <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ActionBase"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.ActionTreeNode">
+            <summary>
+            Represents a node in the action tree hierarchy. Each node corresponds to either an action tree class or an individual action.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.ID">
+            <summary>
+            The identifier for this node (type name for tree nodes, field name for action nodes).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.Path">
+            <summary>
+            Dot-delimited path from the root to this node.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.DisplayName">
+            <summary>
+            Friendly display name from the <see cref="T:ShiftSoftware.TypeAuth.Core.ActionTree"/> attribute or action definition.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.DisplayDescription">
+            <summary>
+            Display description from the <see cref="T:ShiftSoftware.TypeAuth.Core.ActionTree"/> attribute or action definition.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.AdditionalData">
+            <summary>
+            Extensibility property for attaching arbitrary data to a node.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.WildCardAccess">
+            <summary>
+            On a group or a dynamic action: the access levels that a wildcard (an access array) on this node, or on a node
+            above it, grants to everything beneath. With several access trees it holds the access levels of all of them.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.Action">
+            <summary>
+            The action definition at this node, or null if this is a grouping node.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.ActionTreeItems">
+            <summary>
+            Child nodes in the action tree hierarchy.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.IsADynamicSubItem">
+            <summary>
+            True if this node was dynamically generated from a <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.DynamicAction"/>'s expanded items.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.ActionType">
+            <summary>
+            An Action could be of one of the 5 available types.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.ActionType.Read">
+            <summary>
+            The action could have Read Acess Type or Not
+            Boolean and Read are the same under the hood. The two are here for convenience
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.ActionType.ReadWrite">
+            <summary>
+            The action could have Read, Read/Write Access Type or None.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.ActionType.ReadWriteDelete">
+            <summary>
+            The action could have Read, Read/Write, Read/Write/Delete Access Type or None.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.ActionType.Boolean">
+            <summary>
+            The action could have Read Access Type or Not.
+            Boolean and Read are the same under the hood. The two are here for convenience.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.ActionType.Text">
+            <summary>
+            The action could have a custom Access Type represented as a String.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.ITypeAuthService">
+            <summary>
+            Service interface for evaluating permissions against an access tree. Mirrors the public API of <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access)">
+            <summary>
+            Checks whether the given action has the specified access level.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access)"/>
+            <param name="action">The action to check.</param>
+            <param name="access">The access level to check for.</param>
+            <param name="Id">The data item ID for dynamic actions. When null, checks access for unassigned/ownerless items.</param>
+            <param name="selfId">IDs that should be treated as "self" for self-reference resolution.</param>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)">
+            <summary>
+            Checks whether the given action has Read access.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)">
+            <summary>
+            Checks whether the given action has Write access.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <summary>
+            Checks whether the given action has Delete access.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.BooleanAction)">
+            <summary>
+            Checks whether the given boolean action is granted.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicBooleanAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.BooleanAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.TextAction)">
+            <summary>
+            Returns the computed text access value for the given action.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DecimalAction)">
+            <summary>
+            Returns the computed decimal access value for the given action.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.TextAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DynamicDecimalAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DecimalAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetRegisteredActionTrees">
+            <summary>
+            Returns the action tree types that were registered when building this context.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.FindActionTreeNode(System.String)">
+            <summary>
+            Finds a node in the action tree by its dot-delimited <see cref="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.Path"/>
+            (e.g. "ShiftIdentityActions.Users" or "ShiftIdentityActions.DataLevelAccess.Branches").
+            The returned node may be an action node (<see cref="P:ShiftSoftware.TypeAuth.Core.ActionTreeNode.Action"/> is set) or a
+            grouping/tree node. Returns null when no node has that path. Expanded dynamic sub-items are
+            never matched. The lookup is independent of the granted access trees — every registered
+            action is resolvable regardless of what the current subject can do.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetAccessibleItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.Func{ShiftSoftware.TypeAuth.Core.Access,System.Boolean},System.String[])">
+            <summary>
+            Returns the list of data item IDs accessible for a dynamic action, or indicates wildcard access.
+            </summary>
+            <param name="dynamicAction">The dynamic action to query.</param>
+            <param name="predicate">Filter applied to each access level to determine if an item is accessible.</param>
+            <param name="selfId">IDs that should be treated as "self" for self-reference resolution.</param>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])">
+            <summary>
+            Returns the items the user can Read for the given dynamic action.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])">
+            <summary>
+            Returns the items the user can Write for the given dynamic action.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetDeletableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])">
+            <summary>
+            Returns the items the user can Delete for the given dynamic action.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetAccessibleItemsByAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.String[])">
+            <summary>
+            Returns accessible items for all four access levels (Read, Write, Delete, Maximum) in a single traversal.
+            More efficient than calling <see cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetAccessibleItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.Func{ShiftSoftware.TypeAuth.Core.Access,System.Boolean},System.String[])"/> four times when all four are needed.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Linq.AccessibleItemsQueryableExtensions">
+            <summary>
+            LINQ extensions that translate TypeAuth accessibility results into <see cref="T:System.Linq.IQueryable`1"/> filters.
+            <para>
+            These live in a dedicated namespace so they only surface on <see cref="T:System.Linq.IQueryable`1"/> when explicitly
+            imported with <c>using ShiftSoftware.TypeAuth.Core.Linq;</c> — they don't pollute the root namespace.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Linq.AccessibleItemsQueryableExtensions.WhereAccessible``2(System.Linq.IQueryable{``0},ShiftSoftware.TypeAuth.Core.AccessibleItemsResult,System.Func{System.String,``1},System.Linq.Expressions.Expression{System.Func{``0,System.Nullable{``1}}}[])">
+            <summary>
+            Filters <paramref name="query"/> down to the rows the caller is allowed to reach, based on an
+            <see cref="T:ShiftSoftware.TypeAuth.Core.AccessibleItemsResult"/> produced by the <c>GetAccessibleItems</c>/<c>GetReadableItems</c> family.
+            A row is kept when <em>any one</em> of <paramref name="idSelectors"/> resolves to an accessible id.
+            </summary>
+            <remarks>
+            When <see cref="P:ShiftSoftware.TypeAuth.Core.AccessibleItemsResult.WildCard"/> is <see langword="true"/> the query is returned unchanged
+            (the caller can access everything). Otherwise the accessible string IDs are converted to
+            <typeparamref name="TKey"/> via <paramref name="idConverter"/> and matched against the selected columns. The
+            reserved <see cref="F:ShiftSoftware.TypeAuth.Core.TypeAuthContext.EmptyOrNullKey"/> maps to <see langword="null"/>, so rows whose key is
+            <see langword="null"/> on any selected column are included when the caller has been granted access to the
+            empty/null key. Pass more than one selector for an OR across columns (e.g. owner + intermediary).
+            </remarks>
+            <typeparam name="T">The queried entity type.</typeparam>
+            <typeparam name="TKey">The underlying (non-nullable) key type, e.g. <see cref="T:System.Int64"/>.</typeparam>
+            <param name="query">The source query.</param>
+            <param name="accessible">The accessibility result describing which IDs the caller can reach.</param>
+            <param name="idConverter">Converts an accessible string ID into <typeparamref name="TKey"/>.</param>
+            <param name="idSelectors">
+            One or more (nullable) key selectors (a <see langword="params"/> array), e.g.
+            <c>WhereAccessible(accessible, long.Parse, x =&gt; x.CompanyID, x =&gt; x.IntermediaryCompanyID)</c>.
+            At least one is required.
+            </param>
+            <returns>The filtered query, or the original query when access is wildcard.</returns>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.Linq.AccessibleItemsQueryableExtensions.WhereIn``2(System.Linq.IQueryable{``0},System.Collections.Generic.List{``1},System.Linq.Expressions.Expression{System.Func{``0,``1}}[])">
+            <summary>
+            Filters <paramref name="query"/> so that the value produced by <em>any one</em> of
+            <paramref name="selectors"/> is contained in <paramref name="values"/> — i.e.
+            <c>sel1(x) ∈ values || sel2(x) ∈ values || …</c>. Pass a single selector for a plain
+            <c>column IN values</c>; pass several for an OR across columns.
+            </summary>
+            <remarks>
+            <para>
+            When <paramref name="values"/> is <see langword="null"/> the query is returned unchanged. This mirrors the
+            "wildcard = all items accessible" convention of <see cref="M:ShiftSoftware.TypeAuth.Core.AccessibleItemsResult.ConvertIds``1(System.Func{System.String,``0})"/>, which
+            returns <see langword="null"/> for a wildcard grant. An empty list, by contrast, filters out everything. A
+            <see langword="null"/> entry in <paramref name="values"/> matches rows whose value is <see langword="null"/>
+            on any one of the columns (per-column).
+            </para>
+            <para>
+            The filter is a single <c>Expression.Constant</c> over <paramref name="values"/> plus one <c>List.Contains</c>
+            call per selector, OR-combined with <c>Expression.OrElse</c> and wrapped in one <c>Where</c> — so it
+            translates to SQL as one <c>IN (…)</c> per column joined by <c>OR</c>. Each selector is authored independently
+            and so carries its own lambda parameter; the bodies are rebound onto one shared parameter so they compose
+            into a single valid <c>Where</c> lambda.
+            </para>
+            </remarks>
+            <typeparam name="T">The queried entity type.</typeparam>
+            <typeparam name="TValue">The compared value type.</typeparam>
+            <param name="query">The source query.</param>
+            <param name="values">The allowed values, or <see langword="null"/> to apply no filter.</param>
+            <param name="selectors">
+            One or more column selectors (a <see langword="params"/> array), e.g.
+            <c>WhereIn(values, x =&gt; x.CompanyID, x =&gt; x.IntermediaryCompanyID)</c>. At least one is required.
+            </param>
+            <returns>The filtered query, or the original query when <paramref name="values"/> is <see langword="null"/>.</returns>
+            <exception cref="T:System.ArgumentNullException"><paramref name="selectors"/> is <see langword="null"/>.</exception>
+            <exception cref="T:System.ArgumentException"><paramref name="selectors"/> is empty.</exception>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.Linq.AccessibleItemsQueryableExtensions.ParameterReplaceVisitor">
+            <summary>
+            Rewrites references to one <see cref="T:System.Linq.Expressions.ParameterExpression"/> as another, so independently-authored selector
+            lambdas can be OR-combined under a single shared parameter.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.TypeAuthClaimTypes">
+            <summary>
+            Contains TypeAuth spesific claim types
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.TypeAuth.Core.TypeAuthClaimTypes.AccessTree">
+            <summary>
+            Default TypeAuth calim type for access tree, Shift/Software/TypeAuth/Claims/AccessTree.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext">
+            <summary>
+            This is what you use to check Action Trees against an Access Tree.
+            An un-initialized context (before <see cref="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.Init(System.Collections.Generic.List{System.String},System.Type[])"/> is called) is fail-closed: all permission checks return false / deny.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.TypeAuth.Core.TypeAuthContext.ActionTree">
+            <summary>
+            The hierarchical action tree built from the registered action tree types.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.#ctor(System.String,System.Type[])">
+            <summary>
+            Constructs a context from a single access tree JSON string and one or more action tree types.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.#ctor(System.Collections.Generic.List{System.String},System.Type[])">
+            <summary>
+            Constructs a context from multiple access tree JSON strings (merged together) and one or more action tree types.
+            </summary>
+            <param name="accessTreeJSONStrings">Access trees provided as JSON strings. Multiple trees are merged to form the combined permissions.</param>
+            <param name="actionTrees">Action tree types that define the available actions to check against.</param>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.Can(ShiftSoftware.TypeAuth.Core.Actions.ActionBase,ShiftSoftware.TypeAuth.Core.Access,System.String,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanRead(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanRead(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanRead(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanRead(ShiftSoftware.TypeAuth.Core.Actions.ReadAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanWrite(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanDelete(ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.BooleanAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.BooleanAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicBooleanAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.CanAccess(ShiftSoftware.TypeAuth.Core.Actions.BooleanAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.TextAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.TextAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DecimalAction)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DecimalAction)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DynamicDecimalAction,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.AccessValue(ShiftSoftware.TypeAuth.Core.Actions.DynamicDecimalAction,System.String,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.Covers(ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String)">
+            <summary>
+            Whether the value this context holds on <paramref name="action"/> covers <paramref name="value"/> under the action's
+            <see cref="P:ShiftSoftware.TypeAuth.Core.Actions.TextAction.Combine"/> rule: the greatest value wins for one value, every entry is covered for a list.
+            A value that is the action's minimum (or null) is covered by any context, including one that holds nothing.
+            </summary>
+            <remarks>A <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.DecimalAction"/>'s value is parsed with the invariant culture and throws when it isn't a number.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.Covers(ShiftSoftware.TypeAuth.Core.Actions.DynamicTextAction,System.String,System.String,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.Covers(ShiftSoftware.TypeAuth.Core.Actions.TextAction,System.String)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetRegisteredActionTrees">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetRegisteredActionTrees"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.FindActionTreeNode(System.String)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.FindActionTreeNode(System.String)"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetAccessibleItemsByAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetAccessibleItemsByAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetAccessibleItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.Func{ShiftSoftware.TypeAuth.Core.Access,System.Boolean},System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetAccessibleItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.Func{ShiftSoftware.TypeAuth.Core.Access,System.Boolean},System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetReadableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetWritableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteAction,System.String[])"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContext.GetDeletableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.ITypeAuthService.GetDeletableItems(ShiftSoftware.TypeAuth.Core.Actions.DynamicReadWriteDeleteAction,System.String[])"/>
+        </member>
+        <member name="T:ShiftSoftware.TypeAuth.Core.TypeAuthContextBuilder">
+            <summary>
+            Fluent builder for constructing a <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/> from one or more access trees and action trees.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContextBuilder.AddAccessTree(System.String)">
+            <summary>
+            Adds an access tree (serialized as a JSON string) that defines the permissions granted to a subject.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContextBuilder.AddActionTree``1">
+            <summary>
+            Registers an action tree type that defines the available actions to check against.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContextBuilder.AddActionTree(System.Type)">
+            <inheritdoc cref="M:ShiftSoftware.TypeAuth.Core.TypeAuthContextBuilder.AddActionTree``1"/>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Core.TypeAuthContextBuilder.Build">
+            <summary>
+            Builds a <see cref="T:ShiftSoftware.TypeAuth.Core.TypeAuthContext"/> from the registered access trees and action trees.
+            </summary>
+        </member>
+    </members>
+</doc>

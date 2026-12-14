@@ -1,0 +1,462 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.ShiftEntity.Model</name>
+    </assembly>
+    <members>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSeverity">
+            <summary>
+            Severity of an attention signal. Drives UI rendering (colour, icon), the entity's
+            <see cref="!:IHasAttention.HighestSeverity"/> rollup, and consumer-side filtering.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSignals">
+            <summary>
+            Member-less marker for a view/upsert DTO whose entity opts into the attention feature
+            (i.e. the entity implements <c>IHasAttention</c> / <c>IHasIndexedAttention</c>).
+            <para>
+            <c>ShiftEntityForm</c> auto-detects this marker and only then fetches signals from
+            <c>GET {key}/attention</c>. A form whose DTO does not implement it never probes the endpoint,
+            so non-opted-in entities cause no request (and no 404). This is the form-side counterpart to
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSummary"/>, which <c>ShiftList</c> uses to wire the attention column.
+            </para>
+            <para>
+            It carries no members on purpose: the form reads full signal details from the endpoint, so the
+            DTO only needs to advertise capability. Add it to the view/upsert DTO of every entity that
+            implements <c>IHasAttention</c> — forgetting it silently disables the attention banner on that
+            form.
+            </para>
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSummary">
+            <summary>
+            DTO-side interface for attention summary properties. List DTOs implement this instead of
+            declaring summary properties by hand. <c>ShiftList</c> auto-detects this interface and
+            wires the attention indicator column and row tint without app code.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSummary.HasActiveAttention">
+            <summary>Whether any uncleared attention signal exists for this entity.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSummary.HighestSeverity">
+            <summary>Highest attention severity across active signals, or <c>null</c> if none. Same
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSeverity"/> type as the entity-side <c>IHasAttention.HighestSeverity</c>
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSummary.ActiveSignalCount">
+            <summary>Count of uncleared attention signals.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Dtos.PiiFieldDTO">
+            <summary>
+            A protected field in an ordinary response or an existing form save.
+            The server supplies Display. Value is null in ordinary responses.
+            A list export writes Display only, never Value.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Dtos.PiiAttribute">
+            <summary>
+            Classifies a DTO member. The entity property remains an ordinary string.
+            Each independently exposed DTO member must be classified separately.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.Dtos.PiiAttribute.#ctor(ShiftSoftware.ShiftEntity.Model.Dtos.PiiKind)">
+            <summary>
+            Classifies a DTO member. The entity property remains an ordinary string.
+            Each independently exposed DTO member must be classified separately.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Dtos.PiiRevealDTO">
+            <summary>Only an explicit one-field reveal response may carry a raw protected value.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Dtos.ShiftFileDTO.Data">
+            <summary>
+            Used internally by other components to pass custom data around
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Dtos.Tagging.IShiftEntityTaggableDTO">
+            <summary>
+            Opt-in marker for DTOs (view/upsert and list) of entities that participate in
+            the framework's tagging system. The framework detects this on save to apply the
+            upsert-then-attach tag pipeline, and on UI binding to render tag chips/picker
+            automatically.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.ExportOptionsAttribute.#ctor(System.String)">
+            <summary>
+            NumberFormatter.
+            </summary>
+            <param name="format"></param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.ExportOptionsAttribute.#ctor(System.String,System.String[])">
+            <summary>
+            CustomColumn Formatter.
+            </summary>
+            <param name="format"></param>
+            <param name="args"></param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.ExportValueMemberAttribute">
+            <summary>
+            Declares, once on a value type, which of its members a list export writes.
+            A column whose member has this type exports only the named member; when that member
+            is not a string the cell is blank, and no other member is ever read.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.ExportValueMemberAttribute.#ctor(System.String)">
+            <summary>
+            Declares, once on a value type, which of its members a list export writes.
+            A column whose member has this type exports only the named member; when that member
+            is not a string the cell is blank, and no other member is ever read.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Flags.IEntityHasCity`1">
+            <summary>
+            Org/location claim marker: <c>CityID</c> drives the standard city data-level access dimension and is
+            backfilled on insert from the acting user's claim by the audit-stamping sweep.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Flags.IEntityHasCompany`1">
+            <summary>
+            Org/location claim marker: <c>CompanyID</c> drives the standard company data-level access dimension and is
+            backfilled on insert from the acting user's claim by the audit-stamping sweep.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Flags.IEntityHasCompanyBranch`1">
+            <summary>
+            Org/location claim marker: <c>CompanyBranchID</c> drives the standard branch data-level access dimension and is
+            backfilled on insert from the acting user's claim by the audit-stamping sweep.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Flags.IEntityHasCountry`1">
+            <summary>
+            Org/location claim marker: <c>CountryID</c> drives the standard country data-level access dimension and is
+            backfilled on insert from the acting user's claim by the audit-stamping sweep.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Flags.IEntityHasRegion`1">
+            <summary>
+            Org/location claim marker: <c>RegionID</c> drives the standard region data-level access dimension and is
+            backfilled on insert from the acting user's claim by the audit-stamping sweep.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.HashIds.IHashIdServiceReader">
+            <summary>
+            Minimal surface the JSON converters need from <c>IHashIdService</c> — factored into its own
+            interface so the converter classes (which live in ShiftEntity.Model) don't need a reference
+            to ShiftEntity.Core. The Core assembly's <c>IHashIdService</c> extends this.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.UserLanguage">
+            <summary>
+            The language for the whole process. <see cref="P:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.CurrentLanguage"/> uses it when no language is set for the
+            current async flow. A Blazor WebAssembly app has one user per process, so it sets this once, when the user
+            picks a language.
+            </summary>
+            <remarks>
+            A server must not set this per request. Every request in the process shares it, so a request could read the
+            language of another request. A server sets the language of one request with <see cref="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.UseLanguage(System.String)"/>.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.CurrentLanguage">
+            <summary>
+            The language that <see cref="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.ParseLocalizedText(System.String)"/> and <see cref="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)"/> use: the language set for
+            the current async flow with <see cref="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.UseLanguage(System.String)"/>, else <see cref="F:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.UserLanguage"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.UseLanguage(System.String)">
+            <summary>
+            Sets the language for the current async flow until the returned object is disposed. Then the language the
+            flow had before applies again. null or an empty string removes the language of the flow, so
+            <see cref="F:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.UserLanguage"/> applies.
+            </summary>
+            <remarks>
+            The language belongs to the async flow, for example one HTTP request. The code that runs after this call in
+            the same flow sees it, including the methods it awaits. Other requests do not see it. The caller of an async
+            method that sets it does not see it either. Dispose the returned object in the method that called this one.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.ParseLocalizedText(System.String)">
+            <summary>
+            The text of a localized value in <see cref="P:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.CurrentLanguage"/>, by the rules of
+            <see cref="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.ParseLocalizedText(System.String,System.String)"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.LocalizedTextJsonConverter.ParseLocalizedText(System.String,System.String)">
+            <summary>
+            The text of a localized value (<c>{"en":"…","ru":"…"}</c>) in <paramref name="language"/>, else in English,
+            else an empty string. A value that is not a JSON object (plain text, or malformed) is returned as it is.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationRecipients">
+            <summary>
+            The To, CC and BCC lists of a subscribers entry. Under <c>emails</c> they hold plain addresses. Under
+            <c>branchEmails</c> they hold tag names. A null from JSON reads as an empty list.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationRecipients.HasAny">
+            <summary>Whether any of the three lists has a value.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO">
+            <summary>
+            One entry of a subscribers list: who hears about a topic, for which records. A topic repeats in the list only when
+            its <see cref="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Where"/> differs. The IDs are hash IDs, as the Identity dashboard shows them, so the same text can be
+            copied from there and between environments that share the Identity hash settings.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Topic">
+            <summary>The stable ID of the topic.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Where">
+            <summary>
+            Which records this entry hears about. An entry with <see cref="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Emails"/> or <see cref="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.BranchEmails"/> must have
+            one. An entry with only <see cref="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Users"/> or <see cref="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Teams"/> may leave it out, which means all.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Users">
+            <summary>
+            The hash IDs of Identity users. Each one still has to pass the access checks. A null from JSON reads as an empty
+            list.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Teams">
+            <summary>
+            The hash IDs of Identity teams. Each member still has to pass the access checks. A null from JSON reads as an
+            empty list.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.Emails">
+            <summary>Plain email addresses, such as shared mailboxes. An address has no user to check.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO.BranchEmails">
+            <summary>
+            Tag names. At send time they become the addresses with that tag on the branch document of the record's own
+            branch.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere">
+            <summary>
+            Which records a subscribers entry hears about. In JSON it is either the text <c>"all"</c>, or an object with any of
+            <c>company</c>, <c>branch</c>, <c>brand</c>, <c>region</c>, <c>city</c>, <c>country</c> and <c>team</c>, each with
+            one hash ID. Every key given must match the record. A record that lacks the marker for a key, or has no value for
+            it, doesn't match.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.AllText">
+            <summary>The JSON text that means every record.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.IsAll">
+            <summary>Every record. Set this or the keys, never both.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.UnreadableParts">
+            <summary>
+            What the JSON held that this contract doesn't know, such as an unknown key. They are kept so that loading the
+            list can drop that entry with a clear error. A <c>where</c> that has any never matches.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.All">
+            <summary>A new <c>where</c> that means every record.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.HasKeys">
+            <summary>Whether at least one key is set.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.GetComparisonKey">
+            <summary>
+            A text that is the same for two <c>where</c> values that mean the same thing. It is used to find a second entry
+            for the same topic and <c>where</c>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhereJsonConverter">
+            <summary>
+            Reads and writes <see cref="T:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere"/>. Reading never fails on content it doesn't know. It keeps that
+            content in <see cref="P:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere.UnreadableParts"/>, so that loading the list can drop that entry with a clear
+            error, and keep the others.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Model.Replication.IdentityDatabaseAndContainerNames.CompanyBranchContainerName">
+            <summary>
+            The container replication wrote branches and their link documents to before <see cref="F:ShiftSoftware.ShiftEntity.Model.Replication.IdentityDatabaseAndContainerNames.BranchContainerName"/>.
+            The framework no longer writes it; it stays so that hosts that have not upgraded still compile.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Model.Replication.IdentityDatabaseAndContainerNames.BranchContainerName">
+            <summary>
+            One <see cref="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.BranchModel"/> per branch, with its services, departments and brands inside it.
+            Partitioned by <c>/id</c>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.AccessTreeModel">
+            <summary>A named access tree, shared by its user assignments.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.BranchModel">
+            <summary>
+            A branch's document in the <see cref="F:ShiftSoftware.ShiftEntity.Model.Replication.IdentityDatabaseAndContainerNames.BranchContainerName"/> container, one per
+            branch, partitioned by <c>/id</c>. It carries everything <see cref="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CompanyBranchModel"/> carries, with the city's
+            region and country and the company always filled, and the services, departments and brands the branch offers.
+            Replication rebuilds it from SQL after every save that changes any of those rows.
+            </summary>
+            <remarks>
+            The lists leave out a link that is deleted, and a service, department or brand that is deleted. They are ordered
+            by ID. <see cref="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CompanyBranchModel.BranchID"/> and <see cref="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CompanyBranchModel.ItemType"/> are filled as in
+            the <c>CompanyBranches</c> container, so a reader that moves here keeps its queries.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.BranchItemModel">
+            <summary>A service, department or brand a branch offers, as its <see cref="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.BranchModel"/> lists it.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CompanyBranchContainerItemTypes">
+            <summary>
+            The kinds of document the <c>CompanyBranches</c> container held, by their <c>ItemType</c>. Replication no longer
+            writes that container. This stays because readers filter on <c>ItemType == Branch</c>, which the
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.BranchModel"/> documents still carry.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CompanyBranchModel">
+            <summary>
+            A branch's own fields, as replication documents carry them. Replication no longer writes it to the
+            <c>CompanyBranches</c> container. It stays because the documents of
+            <see cref="F:ShiftSoftware.ShiftEntity.Model.Replication.IdentityDatabaseAndContainerNames.BranchContainerName"/> derive from it (<see cref="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.BranchModel"/>), so a
+            reader can read them with it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CompanyBranchSubItemModel">
+            <summary>
+            A link document of the <c>CompanyBranches</c> container, which replication no longer writes. It stays because
+            <see cref="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.TeamModel.CompanyBranches"/> lists a team's branches with it.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.CountryModel.RegionID">
+            <summary>
+            RegionID is only available because Country, Region, and City are stored in the same Container and RegionID is a partition key of the container.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.TeamModel.UserIDs">
+            <summary>
+            The IDs of the team's members, in ascending order. The list comes from the team's memberships (the team user
+            rows), so an empty list means the team has no member.
+            <para>
+            Null means the document was written before this list existed, so the members are not known. A reader must not
+            treat null as an empty list.
+            </para>
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.UserModel.EmailVerified">
+            <summary>
+            True when the user verified <see cref="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.UserModel.Email"/>. A document written before this field existed reads as false,
+            which counts as not verified.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.UserModel.PhoneVerified">
+            <summary>
+            True when the user verified <see cref="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.UserModel.Phone"/>. A document written before this field existed reads as false,
+            which counts as not verified.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.UserModel.IsActive">
+            <summary>Null identifies an older document that does not carry authorization state.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IdentityModels.UserModel.AccessTreeIDs">
+            <summary>
+            The IDs of the named access trees assigned to the user, in the order of the assignments (the user access tree
+            rows), which is the order sign-in adds the trees to the session. An empty list means the user has no assigned
+            tree.
+            <para>
+            Null means the document was written before this list existed, so the assignments are not known. A reader must
+            not treat null as an empty list.
+            </para>
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Replication.IShiftEntityReplication">
+            <summary>
+            Opt-in surface for entities that replicate to Cosmos — the replication counterpart of the audit seam
+            (<c>IShiftEntityAudit</c> in ShiftEntity.Core). Both sync paths (replication on save and the catch-up
+            service) require it through their generic constraints, and the replication bookkeeping columns live here as a
+            pair — never on the base entity — so a table either participates in replication and carries both columns, or
+            doesn't participate and carries neither. Both columns are written together by the pipeline's
+            <c>MarkReplicated</c> extension (ShiftEntity.CosmosDbReplication); application code should not set either
+            directly.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IShiftEntityReplication.LastReplicationDate">
+            <summary>
+            The replication <b>watermark</b>, not a timestamp — despite the name, this does not record when replication
+            ran. It holds the <c>LastSaveDate</c> of the row version that was last replicated to Cosmos: exact
+            equality with <c>LastSaveDate</c> means "in sync", a later save moves <c>LastSaveDate</c> past the
+            watermark and the row becomes due for replication again, and <see langword="null"/> means not replicated:
+            never replicated, or the row failed in the last catch-up run that selected it. (The two columns therefore
+            always show identical values for in-sync rows.)
+            </summary>
+            <remarks>
+            Deliberately NOT the wall-clock time replication ran (it briefly was, at the feature's birth — fixed in
+            815f606): stamping "now" loses concurrent edits. When replication loads version T and a user saves T+1
+            while the sync is in flight, writing the loaded version's save date (T) keeps the row dirty for the next
+            sync, while writing "now" (&gt; T+1) would mark it clean and the edit would never reach Cosmos.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.Replication.IShiftEntityReplication.LastReplicationStamp">
+            <summary>
+            The document id + partition key the row was last successfully replicated under. Both replication paths
+            persist a serialized stamp here on every successful upsert, and use it to detect an id or partition-key
+            change and delete the stale document under its OLD id + key before upserting the new one.
+            </summary>
+            <remarks>
+            The value is an opaque JSON string owned by the replication pipeline — a serialized
+            <c>ShiftSoftware.ShiftEntity.CosmosDbReplication.LastReplicationStamp</c>. Like the watermark, it maps as an
+            ordinary nullable column with no special EF configuration; the interface itself carries no Cosmos
+            dependency, so any entity project can implement it freely.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.ShiftEntityException.Message">
+            <summary>
+            A Message to describe what went wrong.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.ShiftEntityException.HttpStatusCode">
+            <summary>
+            The HttpStatusCode to be returned as the Response Status
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Model.ShiftEntityException.AdditionalData">
+            <summary>
+            A generic place holder for any additional data related to the error.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Model.ShiftEntityResponse.SavedWithFailure">
+            <summary>
+            The key in <see cref="P:ShiftSoftware.ShiftEntity.Model.ShiftEntityResponse.Additional"/> that marks the answer for a record that was saved although a step that runs
+            after the commit failed. Its value is <see langword="true"/>. The status is the one of a successful save, the
+            record is in the response, and <see cref="P:ShiftSoftware.ShiftEntity.Model.ShiftEntityResponse.Message"/> says what failed. A client that is not a person tests for
+            the key to tell "saved" from "saved, but" without reading text.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Validation.IValidationValueWrapper">
+            <summary>
+            A DTO member value that wraps the value its validation attributes describe.
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.Validation.WrappedValueValidator"/> checks the member's attributes against the wrapped value,
+            not against the wrapper object.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.Validation.IValidationValueWrapper.TryGetValidationValue(System.Object@)">
+            <summary>
+            Gets the value that the member's validation attributes check.
+            Returns false when the wrapper carries no new value. The member's attributes are then skipped.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Validation.WrappedValueValidator">
+            <summary>
+            DataAnnotations validation that understands <see cref="T:ShiftSoftware.ShiftEntity.Model.Validation.IValidationValueWrapper"/> members.
+            The attributes of a wrapper member check the wrapped value. Everything else is validated by <see cref="T:System.ComponentModel.DataAnnotations.Validator"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.Validation.WrappedValueValidator.TryValidateObject(System.Object,System.ComponentModel.DataAnnotations.ValidationContext,System.Collections.Generic.ICollection{System.ComponentModel.DataAnnotations.ValidationResult})">
+            <summary>
+            Same as <see cref="M:System.ComponentModel.DataAnnotations.Validator.TryValidateObject(System.Object,System.ComponentModel.DataAnnotations.ValidationContext,System.Collections.Generic.ICollection{System.ComponentModel.DataAnnotations.ValidationResult},System.Boolean)"/>
+            with all properties validated.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Model.Validation.WrappedValueValidator.TryValidateProperty(System.Object,System.ComponentModel.DataAnnotations.ValidationContext,System.Collections.Generic.ICollection{System.ComponentModel.DataAnnotations.ValidationResult})">
+            <summary>
+            Same as <see cref="M:System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(System.Object,System.ComponentModel.DataAnnotations.ValidationContext,System.Collections.Generic.ICollection{System.ComponentModel.DataAnnotations.ValidationResult})"/>.
+            When the value is a wrapper, the member's attributes check the wrapped value instead.
+            </summary>
+        </member>
+    </members>
+</doc>

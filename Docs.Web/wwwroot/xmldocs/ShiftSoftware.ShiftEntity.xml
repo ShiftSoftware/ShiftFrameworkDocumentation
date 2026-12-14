@@ -1,0 +1,2526 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.ShiftEntity</name>
+    </assembly>
+    <members>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.AssemblyScan">
+            <summary>
+            Lists the types of an app's or a module's assembly for the scans the framework makes when a host starts:
+            repositories, endpoints, DTOs and mappers.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.AssemblyScan.TypesOf(System.Reflection.Assembly)">
+            <summary>
+            Every type of the assembly. When a type of it cannot be loaded, because an assembly it needs is missing or no
+            longer has what it was built against, this throws an <see cref="T:System.InvalidOperationException"/> that names the
+            assembly, its version and what is missing, and says what to do: update an assembly built for an older version of
+            the framework, or deploy what it needs. It does so instead of a bare <see cref="T:System.Reflection.ReflectionTypeLoadException"/>.
+            The loader's exception is its inner exception.
+            </summary>
+            <param name="assembly">The assembly to scan.</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.AssemblyScan.TypeFromAssembly">
+            <remarks>
+            Pattern:<br/>
+            <code>type '([^']+)' from assembly '([^']+)'</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match the string "type '".<br/>
+            ○ 1st capture group.<br/>
+                ○ Match a character other than '\'' atomically at least once.<br/>
+            ○ Match the string "' from assembly '".<br/>
+            ○ 2nd capture group.<br/>
+                ○ Match a character other than '\'' atomically at least once.<br/>
+            ○ Match '\''.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter">
+            <summary>
+            Selects which of an entity's active attention signals a clear operation affects. The clear
+            pipeline marks every active signal the filter <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Matches(ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal)"/> as cleared and leaves the
+            rest active, recomputing the entity's summary columns from whatever remains.
+            </summary>
+            <remarks>
+            <para>
+            A <c>null</c> filter — or <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.All"/> — clears every active signal, the historical
+            all-or-nothing behavior. The three selection modes are mutually exclusive in practice:
+            </para>
+            <list type="bullet">
+              <item><description><see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Signal(System.String,System.String)"/> — one signal by its dedup key <c>(Source, Category)</c>,
+              which is unique among an entity's active signals. Used by the banner's per-signal dismiss.</description></item>
+              <item><description><see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.ByScope(System.String[])"/> — every active signal in the given
+              <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.ClearScope"/> bucket(s). Used by a surface that owns a scope
+              (e.g. a chat tab clearing <c>"Chat"</c>). Pass <c>""</c> for the default/unscoped bucket.</description></item>
+              <item><description><see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.All"/> — no restriction.</description></item>
+            </list>
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Scopes">
+            <summary>
+            Clear only signals whose <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.ClearScope"/> is in this set. A
+            signal with a <c>null</c>/empty scope matches the empty-string entry <c>""</c> (the default
+            scope). Ignored when <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Source"/> and <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Category"/> identify a single signal.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Source">
+            <summary>Clear only the single signal with this source (paired with <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Category"/>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Category">
+            <summary>Clear only the single signal with this category (paired with <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Source"/>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.All">
+            <summary>Clears every active signal — the default when no filter is supplied.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.DefaultScope">
+            <summary>Clears the default (unscoped) bucket only — signals with a null/empty scope.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.ByScope(System.String[])">
+            <summary>Clears every active signal in the given scope(s). Pass <c>""</c> for the default bucket.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Signal(System.String,System.String)">
+            <summary>Clears the single signal identified by its dedup key.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter.Matches(ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal)">
+            <summary>Whether this filter selects <paramref name="signal"/> for clearing.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1">
+            <summary>
+            What the framework passes to every evaluator. Strongly typed on the entity (or, for
+            capability-bound evaluators, on the capability interface — e.g. <c>IHasDueDate</c>).
+            </summary>
+            <typeparam name="TEntity">The entity type or capability interface the evaluator targets.</typeparam>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1.Action">
+            <summary>Whether the entity is being inserted or updated on this save.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1.Entity">
+            <summary>The entity's post-save (intended-new) state.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1.Original">
+            <summary>
+            The entity's pre-save state, materialized by the framework from EF Core's
+            <c>ChangeTracker</c> (<c>db.Entry(entity).OriginalValues.ToObject()</c>).
+            <c>null</c> on Insert. Use this together with <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1.Entity"/> for
+            transition-based rules (e.g. "fire only when Status moves to X").
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1.Services">
+            <summary>
+            Scope-local service provider, for evaluators that need to resolve dependencies
+            ad-hoc. Most evaluators won't touch this — they should take what they need via
+            constructor injection instead.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised">
+            <summary>
+            The event published for each newly-raised (post-dedup) attention signal, after the save
+            that raised it has committed. One save can publish several of these — one per signal —
+            and a signal suppressed by dedup (same <c>(Source, Category)</c> still active within the
+            re-raise window) publishes nothing. Consumers subscribe by implementing
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionConsumer"/>.
+            </summary>
+            <remarks>
+            Published <em>after</em> the database transaction commits, so consumers never observe a
+            signal that subsequently rolled back. Clearing a signal does not publish an event.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.EntityType">
+            <summary>
+            CLR type name of the entity that raised the signal (e.g. <c>"Invoice"</c>). Matches
+            the <c>EntityType</c> discriminator used by the indexed <c>AttentionSignals</c> table.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.EntityId">
+            <summary>
+            Raw database ID of the entity that raised the signal.
+            </summary>
+            <remarks>
+            This is the internal <c>long</c> ID — safe for in-process use (queries, joins,
+            logging). Any consumer that serializes it to a client (SignalR payload, email deep
+            link, webhook body) must hash-encode it first via <c>IHashIdService</c> and the
+            entity's DTO type (resolvable through <c>ShiftEntityDtoMap</c>), per the framework's
+            HashID convention — raw IDs must never leave the process.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.Signal">
+            <summary>
+            The signal as persisted: <c>Source</c>, <c>Category</c>, <c>Reason</c>,
+            <c>Severity</c>, <c>PayloadJson</c>, and <c>RaisedAt</c>.
+            </summary>
+            <remarks>
+            The signal's own <c>EntityType</c> / <c>EntityId</c> properties are <c>null</c> here —
+            those are populated only when reading rows back from the indexed table. The event's
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.EntityType"/> and <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.EntityId"/> are the authoritative identity.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.OriginConnectionId">
+            <summary>
+            The <c>AttentionHub</c> connection id of the window that performed the save, when it was
+            supplied (the client stamps it via <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.OriginHeader"/>). A
+            real-time consumer that fans the event out over SignalR excludes this connection so the
+            originating window isn't notified about its own change. <c>null</c> for saves with no
+            originating hub connection — a background job, a timer, or a client not on the hub — in
+            which case the hint goes to the whole group.
+            </summary>
+            <remarks>
+            Captured during the save (while the request context is still current) and carried on the
+            event because the real-time fan-out runs later on a background drain loop, detached from
+            the originating request — the connection id can't be recovered at broadcast time.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime">
+            <summary>
+            Shared constants for the attention real-time channel — the SignalR message name, the hub
+            group-naming scheme, and the default hub route. Centralised here (in <c>ShiftEntity.Core</c>,
+            referenced by both the server <c>ShiftEntity.Web</c> and the client <c>ShiftBlazor</c>) so the
+            hub, the notifier, and the client switches can never drift on a magic string.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.MessageName">
+            <summary>
+            SignalR method name the server invokes on clients and the client handles. Carries one
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload"/> argument.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.GroupPrefix">
+            <summary>
+            Prefix for the per-entity-type SignalR group. Combined with the entity type name via
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.GroupFor(System.String)"/>; groups are entity-type only (never per-row), so a hint can be
+            addressed without exposing row identity in the group name.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.DefaultHubRoute">
+            <summary>
+            Default route the hub is mapped at by <c>MapAttentionHub</c> and that clients connect to.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.OriginHeader">
+            <summary>
+            Request header a client stamps on a mutating call (save / delete / clear) with its own
+            <c>AttentionHub</c> connection id, so the server can exclude that connection from the
+            resulting real-time hint (<c>Clients.GroupExcept</c>). This is what stops the window that
+            performed the action from being notified about its own change — it already reflects it.
+            Absent when the caller holds no hub connection (nothing to exclude, and that window isn't
+            subscribed either, so no echo can reach it).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.GroupFor(System.String)">
+            <summary>
+            The SignalR group name for an entity type (e.g. <c>"attention:Invoice"</c>). Used by both
+            the hub's subscribe/unsubscribe methods and the notifier's send target.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind">
+            <summary>
+            What a real-time <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload"/> represents: a signal was newly
+            <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Raised"/>, or active signals were <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Cleared"/> (acknowledged). Both are
+            refresh hints — a subscribed list/form re-reads on either so its indicator appears or drops —
+            but only a raise is toast-worthy. A clear silently drops the indicator; surfacing a snackbar
+            for an acknowledgement someone else performed is noise, so the client suppresses the toast
+            when <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Cleared"/>.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Raised">
+            <summary>A new signal was raised on the entity.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Cleared">
+            <summary>The entity's active signals were cleared (acknowledged).</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload">
+            <summary>
+            The minimal message pushed to connected clients over <c>AttentionHub</c> when an attention
+            signal is raised. It is a <em>refresh hint</em>, not data: it tells a subscribed list or
+            form "something on this entity type changed — re-read if you care," and the client re-reads
+            through its normal data-level access (OData query / single fetch) on reload. Because the
+            payload carries no row content, it cannot leak a row the receiving user isn't allowed to see.
+            </summary>
+            <remarks>
+            Shared by the server-side notifier (<c>AttentionRealtimeNotifier</c> in
+            <c>ShiftEntity.Web</c>) and the client-side switches (<c>ShiftList</c> /
+            <c>ShiftEntityForm</c> in <c>ShiftBlazor</c>), so both sides bind the identical SignalR
+            message shape. <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload.EntityId"/> is hash-encoded before the payload leaves the
+            process — see the property remarks.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload.EntityType">
+            <summary>
+            CLR type name of the entity that raised the signal (e.g. <c>"Invoice"</c>). Matches the
+            group a client subscribes to via <c>AttentionHub.SubscribeToEntityType</c> and the
+            <c>EntityType</c> discriminator on the indexed <c>AttentionSignals</c> table.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload.EntityId">
+            <summary>
+            Hash-encoded entity ID. Already encoded per the framework's HashID convention (via the
+            entity's DTO type, resolved through <c>ShiftEntityDtoMap</c>), so it matches the IDs the
+            client already holds for its loaded rows and can be compared directly — a form open on a
+            record compares this against its own hashed key to decide whether the hint applies to it.
+            The raw internal <c>long</c> ID never appears here.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload.Kind">
+            <summary>
+            Whether this hint is a raise or a clear (acknowledgement). Both are refresh hints — the
+            client re-reads on either — but only <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Raised"/> shows a
+            toast; a <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Cleared"/> hint drops the indicator silently.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload.Severity">
+            <summary>Severity of the raised signal — lets a client style a toast without a re-fetch.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload.RaisedAt">
+            <summary>When the signal was raised.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal">
+            <summary>
+            What an evaluator returns when it decides an entity needs attention. Return <c>null</c>
+            from an evaluator to raise nothing on this save. This is the in-memory shape produced
+            by evaluators; the framework persists it as a <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal"/>.
+            Deduplicated by <c>(Source, Category, entityType, entityId)</c> within a configurable
+            re-raise window.
+            </summary>
+            <remarks>
+            The framework persists this as a <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal"/> — into a JSON
+            shadow property for <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/> entities, or as a row in the universal
+            <c>AttentionSignals</c> table for <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/> entities. The
+            storage mode is picked by the marker interface the entity implements.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Category">
+            <summary>
+            Categorises the signal (e.g. <c>"InvoiceOverBudget"</c>, <c>"TicketNeedsCallback"</c>).
+            Part of the dedup key together with <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Source"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Source">
+            <summary>
+            Identifies which evaluator raised the signal. Defaults to the evaluator's type name
+            when left null. Part of the dedup key together with <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Category"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Reason">
+            <summary>
+            Optional human-readable explanation surfaced in the UI banner and history dialog.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Severity">
+            <summary>Defaults to <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSeverity.Info"/> if not set.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.PayloadJson">
+            <summary>
+            Opaque JSON payload for evaluator-defined detail (e.g. threshold values, field names).
+            Free-form — adding well-known keys later is backward-compatible because existing
+            signals simply lack them.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.ClearScope">
+            <summary>
+            Optional clear-scope tag that groups this signal for <em>selective</em> acknowledgment.
+            Signals a single UI surface clears together share a scope — e.g. an evaluator that flags a
+            chat awaiting a reply raises with <c>ClearScope = "Chat"</c> so those signals are cleared
+            only when the chat surface is viewed, not by the form's clear-on-open. <c>null</c>/empty
+            places the signal in the <em>default</em> scope, which clear-on-open clears. Not part of
+            the dedup key — it governs <em>clearing</em>, not signal identity.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionViewerExtensions">
+            <summary>Helper methods for evaluators, built on <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker"/>.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionViewerExtensions.HasActiveViewers``1(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{``0},System.String)">
+            <summary>
+            Whether someone is viewing the entity under evaluation right now. This is a single call
+            that wraps the documented <c>GetService</c> +
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.HasViewers(System.String,System.Int64,System.String)"/> pattern. It is meant for evaluators that
+            skip raising while a viewer already sees the change in real time. With a <c>null</c>
+            <paramref name="scope"/> (the default), any viewer entry for the record counts; with a
+            non-null <paramref name="scope"/>, only viewers of that exact scope count — see
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.HasViewers(System.String,System.Int64,System.String)"/> for the matching rules.
+            </summary>
+            <remarks>
+            Follows the tracker contract: when presence cannot be checked, the result is
+            <c>false</c>, so the caller raises as normal. That happens when no tracker is
+            registered, when the entity is not a <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityBase"/>, or when the entity
+            has no database ID yet (an Insert — nobody can be viewing a record that does not exist
+            yet). The tracker is keyed on the entity's runtime CLR short name, not on
+            <typeparamref name="TEntity"/>: a capability-bound evaluator targets an interface, and
+            presence uses the same names as <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.EntityType"/>.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.ClearAttentionResponse">
+            <summary>
+            Response body of the attention clear endpoints (<c>POST {key}/attention/clear</c> and the
+            standalone <c>POST api/attention/clear</c>).
+            </summary>
+            <remarks>
+            Clearing updates the entity row (summary columns, and the signals themselves in JSON-shadow
+            mode), which advances the entity's audit stamp — and <c>LastSaveDate</c> doubles as the
+            optimistic-concurrency version checked on update. A client that loaded the entity before
+            clearing holds the pre-clear stamp; submitting an edit with it would be rejected as a
+            version conflict. Clients should patch their loaded DTO's <c>LastSaveDate</c> with
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.ClearAttentionResponse.LastSaveDate"/> after a successful clear (the framework's
+            <c>ShiftEntityForm</c> does this automatically).
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.ClearAttentionResponse.LastSaveDate">
+            <summary>
+            The entity's <c>LastSaveDate</c> after the clear was persisted — the current
+            optimistic-concurrency version. <c>null</c> when the entity doesn't carry audit fields.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.FrameworkOverdueEvaluator">
+            <summary>
+            Framework-shipped evaluator that raises a warning when an entity's
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.IHasDueDate.DueDate"/> has passed. Register with:
+            <code>services.AddAttentionEvaluator&lt;IHasDueDate, FrameworkOverdueEvaluator&gt;();</code>
+            </summary>
+            <remarks>
+            <para>
+            It raises once for each due date. After it has raised for a due date that had passed, later saves of the record
+            don't raise it again, whoever makes them, a background job for example. A signal someone cleared stays cleared.
+            Moving the due date gives the record a new due date, which raises again once it has passed.
+            </para>
+            <para>
+            Evaluators run when the record is saved, so a due date that passes between two saves raises nothing until the next
+            save of the record.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.FrameworkOverdueEvaluator.Evaluate(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{ShiftSoftware.ShiftEntity.Core.Attention.IHasDueDate})">
+            <summary>
+            Whether the due date has passed, without the signals raised before. The framework calls
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.FrameworkOverdueEvaluator.EvaluateWithHistory(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{ShiftSoftware.ShiftEntity.Core.Attention.IHasDueDate},System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal})"/> instead.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.FrameworkOverdueEvaluator.EvaluateWithHistory(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{ShiftSoftware.ShiftEntity.Core.Attention.IHasDueDate},System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal})">
+            <inheritdoc/>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionConsumer">
+            <summary>
+            A handler for <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised"/> events — email senders, audit writers,
+            real-time notifiers, etc. Register with
+            <c>services.AddAttentionConsumer&lt;MyConsumer&gt;()</c>; all registered consumers
+            receive every published event.
+            </summary>
+            <remarks>
+            <para>
+            Consumers run on a background drain loop, not on the request that performed the save:
+            events are processed sequentially in raise order, each in a fresh DI scope (constructor
+            dependencies behave as they would in a request scope). A consumer that throws is logged
+            and isolated — it never affects the save (already committed), the other consumers, or
+            subsequent events.
+            </para>
+            <para>
+            Delivery is in-process and best-effort: an event accepted before a process crash or
+            shutdown may never reach consumers (there is no outbox in v1). Consumers should treat a
+            missed event as "the user sees the signal on next load" — the stored signal itself is
+            never lost, only this notification of it.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionConsumer.HandleAsync(ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised,System.Threading.CancellationToken)">
+            <summary>
+            Handles one published event. <paramref name="cancellationToken"/> signals host
+            shutdown — long-running work should observe it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionDispatcher">
+            <summary>
+            Routes <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised"/> events from the save pipeline to the registered
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionConsumer"/>s. The framework publishes through this automatically
+            after each committed save that raised signals — application code normally only
+            <em>registers</em> the dispatcher (<c>services.AddAttentionEmission()</c>) and consumers
+            (<c>services.AddAttentionConsumer&lt;T&gt;()</c>), and never calls it directly.
+            </summary>
+            <remarks>
+            The framework implementation enqueues onto an in-memory channel drained by a background
+            service, so publishing is non-blocking: save latency is unaffected by consumer latency.
+            When no dispatcher is registered, the save pipeline skips publishing entirely — apps
+            that don't opt in see no behavior change. Publishing directly (e.g. from a future
+            scheduler that runs time-based evaluators outside the save pipeline) is supported;
+            events flow to consumers identically.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionDispatcher.PublishAsync(ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised,System.Threading.CancellationToken)">
+            <summary>
+            Enqueues one event for delivery to all registered <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionConsumer"/>s.
+            Returns as soon as the event is accepted — consumers run asynchronously. During host
+            shutdown the event may be dropped (best-effort, in-process delivery).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1">
+            <summary>
+            A DI-registered evaluator that produces attention signals for a given entity, or for
+            any entity matching a capability interface (e.g. <c>IHasDueDate</c>). Use this when
+            the rule needs constructor dependencies, applies across many entity types through a
+            capability interface, or lives in framework / shared code. For simple, dependency-free
+            rules that live naturally on a single entity, use <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttentionEvaluator`1"/>
+            instead — the two paths <em>compose</em>, so an entity can have both.
+            </summary>
+            <remarks>
+            Register with:
+            <code>
+            services.AddAttentionEvaluator&lt;Invoice, InvoiceBudgetEvaluator&gt;();
+            services.AddAttentionEvaluator&lt;IHasDueDate, FrameworkOverdueEvaluator&gt;();
+            </code>
+            Multiple <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1"/> services can be registered against
+            the same entity (or against capability interfaces it implements); all execute on each
+            save and may each produce a signal. Evaluators that need prior-signal history use the
+            derived <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IRequiresAttentionHistory`1"/> instead.
+            </remarks>
+            <typeparam name="TEntity">
+            The entity type, or a capability interface (e.g. <c>IHasDueDate</c>) implemented by
+            the entities that should be evaluated.
+            </typeparam>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1.Evaluate(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{`0})">
+            <summary>
+            Return a signal to raise attention, or <c>null</c> for no signal on this save.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionOriginProvider">
+            <summary>
+            Exposes the originating <c>AttentionHub</c> connection id for the current operation — the
+            value a client stamped on its mutating request via <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.OriginHeader"/>.
+            The real-time pipeline uses it to exclude the acting window from the hint it generates
+            (<c>Clients.GroupExcept</c>), so a window is never notified about its own change.
+            </summary>
+            <remarks>
+            Defined here in <c>ShiftEntity.Core</c> — with no HTTP dependency — so the persistence layer
+            (<c>ShiftEntity.EFCore</c>) can read the origin while materializing <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised"/>
+            events without taking a reference on ASP.NET Core. The HTTP-bound implementation lives in
+            <c>ShiftEntity.Web</c> (reads the header off <c>IHttpContextAccessor</c>) and is registered by
+            <c>AddAttentionHub()</c>. Resolve it optionally: it is absent when the real-time hub isn't
+            wired, in which case there is no origin to honour and hints go to the whole group.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionOriginProvider.OriginConnectionId">
+            <summary>
+            The originating hub connection id for the current request, or <c>null</c> when the caller
+            supplied none (no header) or there is no ambient request (e.g. a background save).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker">
+            <summary>
+            Tracks which real-time connections are viewing which entity right now. An evaluator can use
+            this to skip raising a signal that an active viewer would acknowledge right away. The viewer
+            already sees the change in real time. Raising a signal and clearing it a moment later would
+            refresh every subscribed list twice for no benefit. Entity types use the CLR short name —
+            the same names as <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRaised.EntityType"/> and
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.GroupFor(System.String)"/>.
+            </summary>
+            <remarks>
+            <para>
+            Presence is best-effort. Whenever presence cannot be checked, signals are raised as normal.
+            Evaluators resolve the tracker <em>optionally</em> from
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext`1.Services"/> (<c>GetService</c>, never
+            <c>GetRequiredService</c>). When no tracker is registered, they raise as normal. The
+            in-memory implementation (<see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.InMemoryEntityViewerTracker"/>) only sees one process.
+            Behind a scaled-out SignalR backplane, a viewer connected to another node is not visible,
+            so the skip check can miss that viewer — the signal is then raised as normal. See also
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.AttentionViewerExtensions.HasActiveViewers``1(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{``0},System.String)"/>, which wraps this pattern
+            in a single call.
+            </para>
+            <para>
+            A connection may hold many viewer entries at once: different records, or the same record
+            with different scopes. An entry is identified by the full
+            (connection, entity type, entity id, scope) combination. A scope names WHICH PART of the
+            record is being viewed — for example a specific tab of a form. It uses the same free-form
+            string style as the attention clear scope. A <c>null</c> scope means the record as a whole,
+            with no named part.
+            </para>
+            <para>
+            <c>AddAttentionHub</c> registers the in-memory implementation (<c>TryAdd</c>) and the
+            <c>AttentionHub</c> updates it. A host with its own real-time hubs can register its own
+            tracker and update it from those hubs.
+            </para>
+            <para>
+            Ordering rule for hosts that update the tracker themselves: do not call
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.AddViewer(System.String,System.String,System.Int64,System.String)"/> for a connection at the same time as, or after, that connection's
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.RemoveConnection(System.String)"/>. A late add can re-create the connection's entry set after
+            the cleanup ran, and because the connection is already gone, no later disconnect will ever
+            remove it — the record then looks viewed forever. SignalR hubs are safe by default: a
+            connection's calls run one at a time, and the disconnect handler runs after them.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.AddViewer(System.String,System.String,System.Int64,System.String)">
+            <summary>
+            Records that the connection is viewing the given entity (optionally a named
+            <paramref name="scope"/> of it). The entry is added next to the connection's other
+            entries — it does not replace them. Adding an entry that already exists does nothing.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.RemoveViewer(System.String,System.String,System.Int64,System.String)">
+            <summary>
+            Forgets exactly one entry: the given connection's entry for the given entity and
+            <paramref name="scope"/>. The connection's other entries are kept. The scope must match
+            the one the entry was added with — a <c>null</c> scope only removes the <c>null</c>-scope
+            entry. Does nothing when no such entry exists.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.RemoveConnection(System.String)">
+            <summary>
+            Forgets every entry of the given connection. Used when the connection disconnects.
+            Does nothing for unknown connection ids.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker.HasViewers(System.String,System.Int64,System.String)">
+            <summary>
+            Whether at least one connection is currently viewing the given entity. With a
+            <c>null</c> <paramref name="scope"/> (the default), any entry for the record counts,
+            whatever its scope. With a non-null <paramref name="scope"/>, only entries that were
+            added with that exact scope count (exact, case-sensitive matching). An entry that was
+            added with a <c>null</c> scope is therefore only found by a <c>null</c>-scope query.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention">
+            <summary>
+            Marker interface — implement on an entity to opt it into the attention system with
+            default JSON-shadow storage (signals persisted as a JSON array on the entity row).
+            Good for low/medium-volume entities; signals travel with the row, never require a
+            join. Use <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/> instead when cross-entity "needs
+            attention" views matter — implement exactly one of the two, never both.
+            </summary>
+            <remarks>
+            The three summary properties below are maintained by the framework on save. Declare
+            them on the entity class so EF Core maps them as columns, but never assign them
+            manually — the values come from the evaluator pipeline. <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/>
+            already extends this interface, so the framework picks the storage mode by checking
+            the more specific interface first.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention.HasActiveAttention">
+            <summary>Framework-maintained. <c>true</c> if any uncleared signal exists for this entity.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention.HighestSeverity">
+            <summary>Framework-maintained. Max severity across active signals, or <c>null</c> if none.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention.ActiveSignalCount">
+            <summary>Framework-maintained. Count of uncleared signals for this entity.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention">
+            <summary>
+            Variant of <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/> that stores signals as rows in the universal
+            <c>AttentionSignals</c> table instead of as JSON on the entity row. Use this for
+            high-volume entities, or when cross-entity surfaces (the <c>&lt;NeedsAttentionList&gt;</c>
+            page, aggregation count badge) matter — only indexed entities appear in cross-entity
+            queries. Implement exactly one of <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/> or this, never both.
+            </summary>
+            <remarks>
+            The three summary properties from <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/> are still
+            framework-maintained on the entity row, so list-level filtering and sorting against
+            them remain a cheap column lookup — the indexed table is only consulted when reading
+            individual signals or running cross-entity aggregations.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttentionEvaluator`1">
+            <summary>
+            Lets an entity declare its own attention rule inline, without DI — implement on the
+            entity class alongside <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/> (or <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/>).
+            Use this for simple, self-contained rules where the entity has everything the rule
+            needs (e.g. status transitions). For rules that need DI dependencies or apply across
+            many entities via a capability interface, use <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1"/>
+            instead — the two paths <em>compose</em>, so an entity can have both.
+            </summary>
+            <remarks>
+            The framework runs both evaluator kinds together: an entity that implements
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttentionEvaluator`1"/> can also be evaluated by one or more
+            registered <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1"/> services on the same save, each
+            independently producing (or not producing) a signal. For evaluators that need
+            prior-signal history, use <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IRequiresAttentionHistory`1"/>.
+            </remarks>
+            <typeparam name="TSelf">The entity type, by convention the implementing class itself.</typeparam>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttentionEvaluator`1.EvaluateAttention(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{`0})">
+            <summary>
+            Return a signal to raise attention, or <c>null</c> for no signal on this save.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasDueDate">
+            <summary>
+            Capability interface for entities with a due date. Implement this to opt into the
+            framework's <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.FrameworkOverdueEvaluator"/>, which raises a warning-severity
+            attention signal when the due date has passed.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.InMemoryEntityViewerTracker">
+            <summary>
+            Default <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IEntityViewerTracker"/>: an in-process map from connection id to the set
+            of entries that connection is viewing. Registered (<c>TryAdd</c>) by <c>AddAttentionHub</c>
+            and updated by the <c>AttentionHub</c> viewing methods. It covers a single process on
+            purpose. Behind a scaled-out backplane the skip check is best-effort: it can miss viewers on
+            other nodes, and signals are then raised as normal (see the interface remarks).
+            A connection can hold at most 128 entries; adds beyond that are dropped. This stops one
+            client from growing the map without limit (scopes are free-form client strings), and a
+            dropped entry is safe: the record then counts as not viewed, and signals are raised as
+            normal.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.IRequiresAttentionHistory`1">
+             <summary>
+             Opt-in variant of <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1"/> for evaluators that need
+             prior-signal history — typically nag or escalation rules. When implemented, the
+             framework loads prior signals scoped to this evaluator's <c>Source</c> + <c>Category</c>
+             for the same entity (bounded by a configurable re-raise window) and calls
+             <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IRequiresAttentionHistory`1.EvaluateWithHistory(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{`0},System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal})"/> instead of <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1.Evaluate(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{`0})"/>.
+             </summary>
+             <remarks>
+             Storage-agnostic — works identically whether the entity uses JSON-shadow storage
+             (<see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/>) or indexed storage (<see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/>).
+             History is loaded from whichever storage the entity uses.
+            
+             You still implement the inherited <see cref="M:ShiftSoftware.ShiftEntity.Core.Attention.IAttentionEvaluator`1.Evaluate(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{`0})"/>;
+             the framework just won't call it on entities where history is available. A common
+             pattern is to return <c>null</c> from <c>Evaluate</c> so the rule fires only via the
+             history-aware path.
+             </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Attention.IRequiresAttentionHistory`1.EvaluateWithHistory(ShiftSoftware.ShiftEntity.Core.Attention.AttentionContext{`0},System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal})">
+            <summary>
+            Return a signal to raise attention, or <c>null</c> for no signal on this save.
+            </summary>
+            <param name="context">The standard evaluator context.</param>
+            <param name="priorSignals">
+            Active and cleared signals previously raised by this evaluator (matched on
+            <c>Source</c> + <c>Category</c>) for the same entity, within the configured
+            re-raise window. Empty if no prior signals exist.
+            </param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal">
+            <summary>
+            One signal as the framework persists it — the persisted counterpart to
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal"/>. The shape is the same in both storage modes; what
+            differs is <em>where</em> the rows live. Read this from the attention history dialog
+            and from <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IRequiresAttentionHistory`1"/> evaluators.
+            </summary>
+            <remarks>
+            In default mode (<see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasAttention"/>), instances are serialized into a JSON
+            array in the entity's framework-managed shadow property. In indexed mode
+            (<see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/>), each instance is a row in the universal
+            <c>AttentionSignals</c> table — only in that mode are <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.Id"/>,
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.EntityType"/>, and <see cref="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.EntityId"/> populated.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.Id">
+            <summary>Row id in the <c>AttentionSignals</c> table. Populated in indexed mode only.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.EntityType">
+            <summary>Entity type name. Populated in indexed mode only.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.EntityId">
+            <summary>Entity row id (hash-encoded for client serialization). Populated in indexed mode only.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.Source">
+            <inheritdoc cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Source"/>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.Category">
+            <inheritdoc cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Category"/>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.Reason">
+            <inheritdoc cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Reason"/>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.Severity">
+            <inheritdoc cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.Severity"/>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.PayloadJson">
+            <inheritdoc cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.PayloadJson"/>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.ClearScope">
+            <inheritdoc cref="P:ShiftSoftware.ShiftEntity.Core.Attention.AttentionSignal.ClearScope"/>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.RaisedAt">
+            <summary>When the signal was raised.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.ClearedAt">
+            <summary>When the signal was cleared, or <c>null</c> while still active.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal.ClearedByUserId">
+            <summary>User id that cleared the signal, or <c>null</c> while still active.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1">
+            <summary>
+            Fluent declaration of an entity's data-level dimensions (D11 predicate-contributor model). Passed to
+            <c>ShiftRepositoryOptions.DataLevelAccess(...)</c>. The declaration compiles into the policy that drives both the
+            query filter and row check. Dimensions AND-compose; a dimension's predicate is OR-internal.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.Dimensions">
+            <summary>The dimensions declared so far, in declaration order.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.IsUnscoped">
+            <summary>True once <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.Unscoped"/> has been called — the entity intentionally has no data-level scope.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.DeniedBehavior">
+            <summary>
+            What a denied single-row View surfaces as (see <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior"/>):
+            <see cref="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.NotFound"/> unless <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.WhenDenied(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior)"/> declared otherwise.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.HasDeniedBehavior">
+            <summary>
+            True when <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.WhenDenied(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior)"/> was explicitly called. Profiles may contribute dimensions only, so the
+            repository uses this declaration flag (rather than the defaulted <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.DeniedBehavior"/> value) to
+            reject a profile that tries to control row-disclosure behavior.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.On(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction)">
+            <summary>Declares a dimension whose accessible set comes from a TypeAuth dynamic action.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.OnOwner(System.String)">
+            <summary>Declares an owner dimension whose accessible set is the caller's own id for <paramref name="claimType"/>.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.Unscoped">
+            <summary>
+            Explicitly opts the entity out of data-level scoping (documents "no scope"). Mutually exclusive with
+            declaring dimensions — calling it after a dimension, or a dimension after it, throws.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.WhenDenied(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior)">
+            <summary>
+            Declares what a denied single-row View surfaces as — invisible (<see cref="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.NotFound"/>,
+            the default) or refused loudly (<see cref="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.Forbidden"/>, disclosing that the row
+            exists). See <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior"/> for the trade-off. Lists and Insert/Edit/Delete are
+            unaffected. Meaningless on an unscoped entity (nothing is ever denied) — combining the two throws.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.Validate">
+            <summary>
+            Validates the declarations fail-closed: every declared dimension must also declare a predicate
+            (Key/Keys/Match), and the declaration as a whole must scope something — dimensions or an explicit
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.Unscoped"/> (an empty declaration would compile to a policy that filters nothing: a silent,
+            total fail-open on an entity that says it is protected). Called by the policy when it is compiled
+            (Phase 2.3); exposed for tests.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.ApplyOverridesFrom(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder{`0})">
+            <summary>
+            Applies an explicit repository declaration over a builder that was seeded from a default profile. Explicit
+            TypeAuth dimensions replace seeded dimensions for the same action (the same reference or action-tree path);
+            all other seeded dimensions remain, and owner/custom dimensions are appended. Several explicit dimensions on
+            the same action are kept together, allowing a consumer to deliberately AND-compose multiple predicates over
+            one accessible set.
+            </summary>
+            <remarks>
+            Internal because ShiftRepository owns composition centrally: profiles only contribute defaults and cannot
+            silently drop the explicit declaration. Action identity follows TypeAuth: singleton reference when paths have
+            not been populated yet, otherwise the action-tree path identifies equivalent action instances.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1">
+            <summary>
+            Fluent builder for a single dimension, returned by <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.On(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction)"/> /
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.OnOwner(System.String)"/>. Records the predicate and options onto the dimension.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.Key(System.Linq.Expressions.Expression{System.Func{`0,System.Nullable{System.Int64}}})">
+            <summary>Matches a single (nullable long) key column against the accessible set.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.Keys(System.Linq.Expressions.Expression{System.Func{`0,System.Nullable{System.Int64}}}[])">
+            <summary>
+            Matches any one of several key columns against the accessible set (OR). Selectors may be nav paths
+            (e.g. <c>x =&gt; x.Menu.BrandID</c>). At least one selector is required.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.Match(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelMatch{`0})">
+            <summary>
+            Declares a custom predicate over the accessible set (escape hatch for child collections, related entities,
+            or comparisons Key/Keys can't express).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.HashId``1">
+            <summary>
+            Declares that this dimension's ids are hashid-encoded as <typeparamref name="TDto"/> (decode for the query
+            path, encode for the row check). Omit for raw long ids.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.Self(System.String)">
+            <summary>
+            Declares the single-valued claim whose first value resolves the TypeAuth self-reference key (own-data
+            access). Valid only on a TypeAuth-action dimension (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.On(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction)"/>).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.SelfMany(System.String)">
+            <summary>
+            Declares a repeated claim whose every value resolves the TypeAuth self-reference key. Use this only for a
+            genuinely multi-valued membership claim such as Teams; scalar identity claims should use <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimensionBuilder`1.Self(System.String)"/>
+            so duplicate or malformed claims cannot widen access.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext">
+            <summary>
+            The per-request services the v2 engine needs to resolve a <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1"/> against the
+            caller: the accessible-item <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.Source"/> (TypeAuth grants), the caller's principal (for <c>Self</c> /
+            <c>OnOwner</c> claims), and the <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.HashIds"/> service (for <c>HashId&lt;TDto&gt;</c> id decoding/encoding).
+            </summary>
+            <remarks>
+            Bundling them into one object keeps both the query path (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ApplyQueryFilter(System.Linq.IQueryable{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/>)
+            and the row path (Phase 2.4) to a single context parameter, and resolves the caller's <see cref="T:System.Security.Claims.ClaimsPrincipal"/>
+            exactly once. Construct it per request from the scoped DI services — the same lifetime as
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IAccessibleItemsSource"/> (see <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.TypeAuthAccessibleItemsSource"/>) — so one caller's claims and
+            grants are never reused for another.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.Source">
+            <summary>Resolves the caller's TypeAuth-accessible id sets (memoized per request).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.HashIds">
+            <summary>Decodes/encodes hashid-keyed dimension ids (<c>HashId&lt;TDto&gt;</c>).</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.GetClaims(System.String)">
+            <summary>
+            All values of the caller's <paramref name="claimType"/> claims, or an empty array when there is no
+            <em>authenticated</em> user or no such claim. Requiring <c>Identity.IsAuthenticated</c> matches the legacy
+            claim reads (<c>ClaimsPrincipalExtensions.GetClaimValues</c>) — claims on an unauthenticated principal must
+            never grant data access (4.1 parity alignment; fail closed). Values are returned verbatim (in whatever
+            encoding the claims store — e.g. hashed ids), to be decoded by the dimension's own converter so self ids land
+            in the same id-space as grant ids. Returning every value matters for multi-membership claims such as Teams.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.GetClaim(System.String)">
+            <summary>
+            The first value returned by <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext.GetClaims(System.String)"/>, or <see langword="null"/> when none exists. Owner
+            dimensions and ordinary <c>Self</c> dimensions intentionally remain single-valued; <c>SelfMany</c> consumes
+            all values.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1">
+            <summary>
+            Compiled from a <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1"/>: enforces the declared dimensions on both the query
+            path (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ApplyQueryFilter(System.Linq.IQueryable{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/>) and the row path (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.Authorize(`0,ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/>), AND-composing them (each
+            dimension's predicate is OR-internal). A wildcard dimension adds no constraint; an empty accessible set matches
+            nothing (fail closed).
+            <para>
+            Both paths run the same per-dimension <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ResolveValues(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/> step over a <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext"/> —
+            resolving every declared kind (TypeAuth-action sources via <c>On(...)</c>, with <c>Self</c> self-reference
+            resolution and optional <c>HashId&lt;TDto&gt;</c> id decoding; owner-claim sources via <c>OnOwner(...)</c>) to one
+            decoded value list — then emit either a query filter (<c>WhereIn</c>) or an in-memory membership test from it. One
+            source, two emissions (D5), so the two paths cannot drift.
+            </para>
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.IsUnscoped">
+            <summary>True when the entity was explicitly declared <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.Unscoped"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.DeniedBehavior">
+            <summary>
+            What a denied single-row View surfaces as (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.WhenDenied(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior)"/>, D7):
+            <see cref="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.NotFound"/> keeps the fetch filtered (out-of-scope ⇒ invisible ⇒ 404);
+            <see cref="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.Forbidden"/> makes the repository fetch the row unfiltered and let
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.Authorize(`0,ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/> deny it loudly (403). Consumed by the repository's Find path — the policy itself
+            behaves identically either way.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ApplyQueryFilter(System.Linq.IQueryable{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)">
+            <summary>
+            Narrows <paramref name="query"/> to the rows the caller can reach at <paramref name="access"/>, AND-composing
+            every declared dimension. A wildcard dimension adds no constraint; an empty accessible set matches nothing.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.Authorize(`0,ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)">
+            <summary>
+            Whether the caller may act on a single <paramref name="entity"/> at <paramref name="access"/> — the row twin of
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ApplyQueryFilter(System.Linq.IQueryable{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/>, evaluated in memory against the same per-request <paramref name="context"/>.
+            AND-composes every declared dimension (all must pass); within a dimension the key columns are OR-internal. A
+            wildcard dimension passes; an empty accessible set denies (fail closed). An unscoped entity (no declared
+            dimensions) is always authorized.
+            <para>
+            The level is picked per operation by <paramref name="access"/> (View⇒Read, Insert/Edit⇒Write, Delete⇒Delete,
+            D6): a Read-only grant authorizes a View of the row but gates Insert/Edit/Delete — the row path's reason to
+            exist, closing the worst case of defect #1 (an unguarded Insert of a wholly out-of-scope row).
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.AuthorizeDimension(`0,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)">
+            <summary>
+            The row twin of <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ApplyDimension(System.Linq.IQueryable{`0},ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/>: whether <paramref name="entity"/> satisfies one dimension at
+            <paramref name="access"/>. Resolves the same accessible-value list and applies the same predicate semantics in
+            memory — wildcard (null) ⇒ passes; <c>Keys</c> ⇒ the set contains any one key column (OR); <c>Match</c> ⇒ the
+            consumer predicate evaluated against the set.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ResolveValues(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)">
+            <summary>
+            Resolves a dimension's accessible-id set at <paramref name="access"/> to a value list: <see langword="null"/>
+            for a wildcard grant (⇒ no constraint), otherwise the decoded ids (a <see langword="null"/> entry ⇒ null-FK
+            match). Owner-claim dimensions never wildcard — an absent owner claim yields an empty set (⇒ matches nothing,
+            fail closed).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.Converter(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.ShiftEntity.Core.IHashIdService)">
+            <summary>
+            The string→id converter for a dimension: hashid-decode as the declared DTO when <c>HashId&lt;TDto&gt;</c> was
+            set, else raw <see cref="M:System.Int64.Parse(System.String)"/>. The <em>same</em> converter decodes the grant ids for both the
+            query path (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ApplyDimension(System.Linq.IQueryable{`0},ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/> → <c>WhereIn</c>) and the row path (<see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.AuthorizeDimension(`0,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)"/> →
+            membership of the entity's key columns), so the two paths resolve identical id-spaces and cannot drift (D5).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.ResolveSelfIds(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessContext)">
+            <summary>
+            The self-ids fed to TypeAuth for self-reference resolution: the first value of the caller's claim for
+            <c>Self(claim)</c>, or every value for <c>SelfMany(claim)</c> (none when the claim is absent — the self-reference
+            then resolves to nothing). Explicit cardinality preserves multi-membership dimensions such as Teams without
+            letting duplicate scalar claims widen Company/Country/etc. Claims are passed verbatim, in the same encoding
+            as the grant ids, to be decoded uniformly by <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessPolicy`1.Converter(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension{`0},ShiftSoftware.ShiftEntity.Core.IHashIdService)"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior">
+            <summary>
+            What a caller sees when they View (fetch by id / idempotency key) a row that exists but is outside their declared
+            data-level scope — the 404-vs-403 disclosure choice (D7), made deliberate per entity via
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder`1.WhenDenied(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior)"/>. Applies to the single-row View only: lists always
+            filter (an out-of-scope row simply isn't in them — there is nothing to deny), and Insert/Edit/Delete denials are
+            always 403 (the caller already holds the row; there is nothing left to disclose).
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.NotFound">
+            <summary>
+            The default: the single-row fetch stays data-level filtered, so an out-of-scope row is invisible — the caller
+            gets <see langword="null"/> (surfaced as 404), indistinguishable from a row that doesn't exist. Discloses
+            nothing about the row's existence.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDeniedBehavior.Forbidden">
+            <summary>
+            The single-row fetch deliberately skips the data-level query filter and lets the row check deny: an
+            out-of-scope row that exists is refused loudly with 403 "Can Not Read Item", while a row that doesn't exist
+            still comes back <see langword="null"/> (404). Discloses that the row exists — choose it only where that is
+            acceptable.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelMatch`1">
+            <summary>
+            Escape-hatch predicate factory: given the dimension's decoded accessible ids (the engine skips wildcard
+            dimensions, so this is never a "wildcard"), returns an entity predicate. Use for child-collection /
+            related-entity / custom comparisons that Key/Keys can't express. To match the caller's <i>own</i> id, declare a
+            separate <c>OnOwner</c> dimension (which AND-composes) — a <c>Self</c> grant is already folded into
+            <paramref name="accessibleIds"/>, so there is no separate "self" argument here.
+            <para>
+            Read the ids inside the returned expression, for example <c>ids =&gt; x =&gt; ids.Contains(x.CompanyID)</c>. The row
+            check then compiles the expression once and passes each set of ids in. A factory that computes something from the
+            ids outside the expression still works, but its expression is compiled for every row check.
+            </para>
+            </summary>
+            <typeparam name="TEntity">The queried entity type.</typeparam>
+            <param name="accessibleIds">The decoded accessible ids for this dimension at the requested access level.</param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelPredicate`1">
+            <summary>
+            How a dimension matches an entity against its accessible-id set. Closed hierarchy:
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.KeysPredicate`1"/> (scalar OR over columns) or <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchPredicate`1"/> (escape hatch).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.KeysPredicate`1">
+            <summary>
+            Scalar OR over one or more (nullable long) key columns: <c>col1 ∈ set OR col2 ∈ set …</c>, null-safe per column.
+            Selectors may be nav paths (e.g. <c>x =&gt; x.Menu.BrandID</c>).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.KeysPredicate`1.CompiledSelectors">
+            <summary>
+            The selectors compiled to delegates for the in-memory row path, built once at construction (so a row check
+            does not recompile per entity) and held in a readonly auto-property for safe publication to the threads that
+            share a compiled policy. The query path uses <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.KeysPredicate`1.Selectors"/> (the expression form EF translates); the
+            row path uses these — one declaration, two emissions (D5), so the paths cannot drift.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchPredicate`1">
+            <summary>A consumer-supplied predicate factory (the escape hatch).</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchPredicate`1.Evaluate(`0,System.Collections.Generic.IReadOnlyCollection{System.Nullable{System.Int64}})">
+            <summary>
+            The row path: whether <paramref name="entity"/> matches the predicate for <paramref name="accessibleIds"/>. The
+            answer is the same as compiling <c>Match(accessibleIds)</c> and running it, but the expression is compiled once
+            rather than on every call, when the factory allows that.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1">
+            <summary>
+            One declared data-level dimension: a <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.ValueSource"/> (where the accessible set comes from) + a
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.Predicate"/> (how the entity is matched against it), plus an optional hashid DTO type and self-claim.
+            Dimensions AND-compose; each dimension's predicate is OR-internal. This is the recorded declaration — the query
+            filter and row check are applied by the policy in Phase 2.3/2.4.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.ValueSource">
+            <summary>Where this dimension's accessible-id set comes from.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.Predicate">
+            <summary>How the entity is matched against the set. <see langword="null"/> until a predicate is declared (Key/Keys/Match).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.HashIdDtoType">
+            <summary>The DTO type whose hashid configuration encodes/decodes this dimension's ids; <see langword="null"/> ⇒ raw long ids.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.SelfClaimType">
+            <summary>The claim type whose value resolves the TypeAuth self-reference key; <see langword="null"/> ⇒ no self resolution.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.UsesAllSelfClaims">
+            <summary>
+            Whether every claim of <see cref="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelDimension`1.SelfClaimType"/> resolves the self-reference key. <see langword="false"/>
+            means only the first claim is used. This is explicit because most identity dimensions are single-valued,
+            while membership dimensions such as Teams are deliberately multi-valued.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelValueSource">
+            <summary>
+            Where a dimension's accessible-id set comes from. The engine resolves this to an actual set at apply time
+            (Phase 2.3/2.4); slice 2.2 only records which source was declared. Closed hierarchy:
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.TypeAuthValueSource"/> or <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.OwnerClaimValueSource"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.TypeAuthValueSource">
+            <summary>
+            The accessible set comes from a TypeAuth dynamic action (the default — e.g. a data-level action such as
+            <c>Companies</c>). Resolved via <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IAccessibleItemsSource"/> at apply time.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.OwnerClaimValueSource">
+            <summary>
+            The accessible set is the caller's own id for a claim (owner dimensions): a single value read from
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.ICurrentUserProvider"/> at apply time (empty when the claim is absent). Never wildcard.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IAccessibleItemsSource">
+            <summary>
+            The v2 data-level engine's single source of accessible-item sets for a TypeAuth dynamic action. The engine
+            talks to this rather than to <see cref="T:ShiftSoftware.TypeAuth.Core.ITypeAuthService"/> directly so it can be unit-tested with a hand-built
+            source and so the per-request lookup is memoized in one place.
+            </summary>
+            <remarks>
+            Returns the whole <see cref="T:ShiftSoftware.TypeAuth.Core.AccessibleItemsByAccess"/> bundle (Read/Write/Delete/Maximum) in a single call, so
+            a dimension resolves the caller's reachable ids once and then picks the level per operation with
+            <c>For(access)</c> (View ⇒ Read, Insert/Edit ⇒ Write, Delete ⇒ Delete). Implementations are expected to memoize
+            per <paramref name="action"/> (and self-ids) for the lifetime of one request.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IAccessibleItemsSource.GetByAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.String[])">
+            <summary>
+            Returns the accessible items, per access level, that the caller can reach for <paramref name="action"/>.
+            </summary>
+            <param name="action">The TypeAuth dynamic action whose accessible ids are requested.</param>
+            <param name="selfIds">
+            IDs treated as "self" for self-reference resolution (e.g. the caller's own company id). Supplied by the
+            caller so this source stays agnostic of where self-ids come from.
+            </param>
+            <returns>The accessible items for each access level (Read/Write/Delete/Maximum).</returns>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IDataLevelAccessProfile`1">
+            <summary>
+            Contributes host-wide default data-level dimensions for an entity. ShiftEntity.Web exposes the standard
+            seven-marker implementation through an explicit host opt-in; custom hosts can seed their own defaults without
+            coupling ShiftEntity.Core or EFCore to ShiftIdentity.
+            </summary>
+            <remarks>
+            A profile contributes defaults only. ShiftRepository centrally overlays the repository's validated explicit
+            declaration afterward, so a profile cannot accidentally drop or weaken it. Return no dimensions when the profile
+            does not apply to <typeparamref name="TEntity"/>. Profiles must not call <c>Unscoped()</c> or
+            <c>WhenDenied(...)</c>; opting an entity out and choosing whether denied rows are disclosed are explicit
+            per-repository decisions.
+            </remarks>
+            <typeparam name="TEntity">The repository entity type.</typeparam>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IDataLevelAccessProfile`1.AddDimensions(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelAccessBuilder{`0},ShiftSoftware.ShiftEntity.Core.DefaultDataLevelAccessOptions)">
+            <summary>Adds zero or more default dimensions to <paramref name="builder"/>.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler">
+            <summary>
+            Turns a <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelMatch`1"/> factory into one compiled predicate that takes the accessible ids as a
+            parameter. The row path then compiles the factory's expression once, instead of once per row check. The query path
+            is not affected: Entity Framework needs the expression with the ids in it, so it still calls the factory per query.
+            <para>
+            How it works. The factory is called twice, each time with a different placeholder collection. In each expression,
+            every place that reads the placeholder becomes a parameter. If the factory computed anything else from the
+            collection (a count, a copy, a set), that value differs between the two calls, so the two expressions differ, and
+            the factory cannot be reused for other ids. Then <see cref="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.TryCompile``1(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.DataLevelMatch{``0})"/> returns null, and the caller
+            builds and compiles the expression per call, as before. The same happens when the factory throws for a
+            placeholder, or when its expression does not read the ids at all.
+            </para>
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Placeholder">
+            <summary>A collection the factory cannot tell from real ids, except by its identity.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Placeholder.#ctor(System.Collections.Generic.IReadOnlyList{System.Nullable{System.Int64}})">
+            <summary>A collection the factory cannot tell from real ids, except by its identity.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Rewriter">
+            <summary>
+            Replaces every read of the placeholder with the ids parameter. A read is a constant holding the placeholder, or
+            a field of a captured object that holds it (a closure variable). With <c>readCapturedValues</c>, every other
+            field read on a captured object becomes a constant of its current value, for the comparison.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Rewriter.#ctor(ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Placeholder,System.Linq.Expressions.ParameterExpression,System.Boolean)">
+            <summary>
+            Replaces every read of the placeholder with the ids parameter. A read is a constant holding the placeholder, or
+            a field of a captured object that holds it (a closure variable). With <c>readCapturedValues</c>, every other
+            field read on a captured object becomes a constant of its current value, for the comparison.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Rewriter.Replaced">
+            <summary>At least one read of the placeholder was replaced.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Rewriter.Failed">
+            <summary>A read of the placeholder expects a type that real ids may not have.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.Shape">
+            <summary>
+            A tree as a flat list of what each node is: its kind, its type, its member or method, and for a constant its
+            value. Two calls of one factory that build the same tree give equal lists.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.ConstantValue">
+            <summary>A constant compared with <see cref="M:System.Object.Equals(System.Object,System.Object)"/>, so two equal values match.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.MatchCompiler.ConstantValue.#ctor(System.Object)">
+            <summary>A constant compared with <see cref="M:System.Object.Equals(System.Object,System.Object)"/>, so two equal values match.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.TypeAuthAccessibleItemsSource">
+            <summary>
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.IAccessibleItemsSource"/> backed by a per-request <see cref="T:ShiftSoftware.TypeAuth.Core.ITypeAuthService"/>. Memoizes
+            <c>GetAccessibleItemsByAccess</c> by action (and self-ids) so the access tree is traversed once per action per
+            request — not once per filtered query or authorized row.
+            </summary>
+            <remarks>
+            <para>
+            <b>Lifetime — register scoped (one instance per request).</b> The cache is request-private <i>instance</i> state
+            (there is no static state) and holds results computed from this instance's <see cref="T:ShiftSoftware.TypeAuth.Core.ITypeAuthService"/> — which
+            is itself registered scoped and built from the current user's claims. A scoped lifetime makes the cache live
+            exactly as long as that one user's grants. <b>Never register it as a singleton</b>, and never let a singleton
+            capture it (a captive dependency), or one user's accessible ids could be served to another. ASP.NET Core's scope
+            validation (on by default in Development) flags such captures at startup.
+            </para>
+            <para>
+            Thread-safe: an internal lock guards the cache and serializes the underlying lookup, so concurrent use within a
+            single request (parallel queries, a Blazor circuit) cannot corrupt it.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.DataLevelAccess.TypeAuthAccessibleItemsSource.GetByAccess(ShiftSoftware.TypeAuth.Core.Actions.DynamicAction,System.String[])">
+            <inheritdoc />
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointActionResolver">
+            <summary>
+            Resolves the <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction"/> instance that a secure endpoint attribute
+            names (<c>ActionTreeType</c> + <c>ActionName</c> on a <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointSpec"/>).
+            Used at startup by the service registration (to feed <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityActionMap"/>) and
+            at map time by the generated minimal-API endpoints. The discovery itself is TypeAuth's
+            (<see cref="M:ShiftSoftware.TypeAuth.Core.ActionTreeHelper.FindDeclaredAction(System.Type,System.String)"/> — an action is a public static field on
+            the action tree class, matched by exact name); this class only adds the
+            <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction"/> requirement and endpoint-specific error messages.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase">
+             <summary>
+             Base for the attribute-driven CRUD endpoint declarations placed on entity classes.
+            
+             The framework scans entities for these attributes (<see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointDiscovery"/>)
+             and auto-generates the minimal-API CRUD endpoints, mapped by the source-generated mapper for the
+             endpoint's <c>(entity, list, view)</c> triple, so an entity needs no controller and — unless it opts
+             into a custom repository or mapper — no extra class either.
+            
+             Four families, each with an anonymous and a <c>Secure</c> (RequireAuthorization + per-verb TypeAuth) form:
+             <list type="bullet">
+               <item><c>ShiftEntityEndpoint&lt;TList, TView&gt;</c> — built-in repository + the source-generated mapper.</item>
+               <item><c>ShiftEntityEndpoint&lt;TList, TView, TRepository&gt;</c> — a custom repository (used as-is).</item>
+               <item><c>ShiftEntityEndpointWithMapper&lt;TList, TView, TMapper&gt;</c> — built-in repository, but the
+               supplied <c>IShiftEntityMapper&lt;TEntity, TList, TView&gt;</c> replaces the generated mapping.</item>
+             </list>
+             All variants allow multiple, so one entity can expose several endpoints.
+            
+             Each concrete attribute exposes its own generic arguments through the <see cref="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ListDtoType"/> /
+             <see cref="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ViewDtoType"/> / <see cref="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ActionTreeType"/> / <see cref="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.RepositoryType"/> /
+             <see cref="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.MapperType"/> properties, so discovery never depends on the positional layout of the
+             generic parameters — reordering or adding a type parameter needs no change in the discovery code.
+             </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.Route">
+            <summary>The route prefix the CRUD endpoints are mapped under (e.g. <c>"api/country"</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.IsSecure">
+            <summary>True for the secure variants (RequireAuthorization + per-verb TypeAuth).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ListDtoType">
+            <summary>The list DTO type (<c>TListDTO</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ViewDtoType">
+            <summary>The view/upsert DTO type (<c>TViewDTO</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ActionTreeType">
+            <summary>The action-tree type (<c>TActionTree</c>) for the secure variants, else null.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.ActionName">
+            <summary>
+            For secure variants: the static field name of the action node on the action tree
+            (e.g. <c>nameof(StockPlusPlusActionTree.Country)</c>). The named field must be a
+            <c>ReadWriteDeleteAction</c> declared directly on <c>TActionTree</c> (not a dynamic /
+            data-level action). Null for anonymous variants.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.RepositoryType">
+            <summary>The custom repository type for the <c>…Endpoint&lt;…, TRepository&gt;</c> variants, else null.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttributeBase.MapperType">
+            <summary>The custom mapper type for the <c>…EndpointWithMapper&lt;…, TMapper&gt;</c> variants, else null.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttribute`2">
+            <summary>
+            Anonymous CRUD endpoints over the framework's built-in repository (source-generated mapping).
+            </summary>
+            <remarks>
+            The <c>ShiftMapperDeclaresMap</c> markers declare the endpoint's maps in the ENTITY's own build: the
+            ShiftMapper generator compiling the data project reads them off this attribute, substitutes the entity the
+            attribute is applied to for <c>this</c> and the type arguments for <c>TViewDTO</c>/<c>TListDTO</c>, and
+            generates entity ↔ view, entity → list and entity → entity into that project's mapper, with the framework's
+            rules pack and nested children ten levels deep. Nothing for the programmer to write; a <c>CreateMap</c> for
+            the same pair anywhere in the project replaces the map. Not on the <c>WithMapper</c> variants, whose
+            mapping is the hand-written mapper, nor on the custom-repository ones, whose repository declares its own.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttribute`3">
+            <summary>
+            Anonymous CRUD endpoints using a custom repository (<typeparamref name="TRepository"/>).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointWithMapperAttribute`3">
+            <summary>
+            Anonymous CRUD endpoints over the built-in repository, but with the generated mapping replaced by the
+            supplied mapper <typeparamref name="TMapper"/> (an <c>IShiftEntityMapper&lt;TEntity, TListDTO, TViewDTO&gt;</c>).
+            No repository class is needed. Discovery validates that the mapper implements the interface for this
+            entity's exact <c>(entity, list, view)</c> triple.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntitySecureEndpointAttribute`3">
+            <summary>
+            Secure CRUD endpoints (RequireAuthorization + per-verb TypeAuth using the
+            <paramref name="actionName"/> node on <typeparamref name="TActionTree"/>) over the built-in
+            repository (source-generated mapping). Declares its maps through the same markers as
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointAttribute`2"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntitySecureEndpointAttribute`4">
+            <summary>
+            Secure CRUD endpoints using a custom repository (<typeparamref name="TRepository"/>).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntitySecureEndpointWithMapperAttribute`4">
+            <summary>
+            Secure CRUD endpoints over the built-in repository, but with the generated mapping replaced by the
+            supplied mapper <typeparamref name="TMapper"/> (an <c>IShiftEntityMapper&lt;TEntity, TListDTO, TViewDTO&gt;</c>).
+            No repository class is needed. Discovery validates that the mapper implements the interface for this
+            entity's exact <c>(entity, list, view)</c> triple.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointSpec">
+            <summary>
+            A single CRUD-endpoint declaration discovered from an entity's endpoint attribute. Drives both
+            the DI registration (repository + mapper + DTO-map entry) and the minimal-API endpoint generation.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointSpec.Repository">
+            <summary>The custom repository type, or null to use the framework's built-in repository.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointSpec.Mapper">
+            <summary>
+            A custom mapper type (an <c>IShiftEntityMapper&lt;Entity, ListDto, ViewDto&gt;</c> implementation) the
+            built-in repository should use instead of the source-generated mapper, or null. Mutually exclusive with
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointSpec.Repository"/> (a custom repository does its own mapping).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointDiscovery">
+            <summary>
+            Scans assemblies for entity classes decorated with the ShiftEntity endpoint attributes and
+            produces <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityEndpointSpec"/>s. Used at startup by both the service registration
+            (to register repositories and any explicit mappers) and the endpoint generation (to map the routes).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdJsonTypeInfoResolverModifier">
+            <summary>
+            Swaps the JSON converter on each property decorated with <see cref="T:ShiftSoftware.ShiftEntity.Model.HashIds.JsonHashIdConverterAttribute"/>
+            for a DI-aware instance constructed with a live <see cref="T:ShiftSoftware.ShiftEntity.Core.IHashIdService"/>. Runs at
+            <c>JsonTypeInfo</c> build time (first serialization of a given type), which happens after DI is
+            fully configured.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdConverterAttributeLookup">
+            <summary>
+            Non-generic, reflection-cached lookup of <see cref="T:ShiftSoftware.ShiftEntity.Model.HashIds.JsonHashIdConverterAttribute"/> for a
+            property on a given type. Shared by <see cref="T:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdQueryNodeVisitor`1"/> and the OData
+            resource serializer.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdQueryNodeVisitor`1.GetJsonConverterAttribute(System.Type,System.String)">
+            <summary>
+            Gets the JsonHashIdConverterAttribute for a property on the specified type.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdQueryNodeVisitor`1.ClearCache">
+            <summary>
+            Clears the internal cache. Useful for testing scenarios.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdQueryNodeVisitor`1.UnwrapConvertNodes(Microsoft.OData.UriParser.QueryNode)">
+            <summary>
+            Unwraps ConvertNode wrappers to get to the underlying node.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.HashIds.HashIdQueryNodeVisitor`1.ExtractPropertyFromNode(Microsoft.OData.UriParser.QueryNode)">
+            <summary>
+            Extracts the IEdmProperty from various node types using reflection.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.IDefaultDataLevelAccessFactory">
+            <summary>
+            Builds the legacy data-level evaluator (<see cref="T:ShiftSoftware.ShiftEntity.Core.IDefaultDataLevelAccess"/>) for any user, the same way a request
+            builds it for its own signed-in user. A repository uses it to check its legacy data-level rules for another user
+            (<see cref="!:IShiftRepositoryAsync&lt;Entity, ListDTO, ViewAndUpsertDTO&gt;.CanAccessAs"/>).
+            <para>
+            The web host registers it next to <see cref="T:ShiftSoftware.ShiftEntity.Core.IDefaultDataLevelAccess"/>. ShiftEntity.EFCore does not reference the
+            web package, so a repository finds the evaluator for another user only through this factory.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IDefaultDataLevelAccessFactory.Create(ShiftSoftware.TypeAuth.Core.ITypeAuthService,ShiftSoftware.ShiftEntity.Core.ICurrentUserProvider)">
+            <summary>
+            The legacy evaluator for the user that <paramref name="user"/> describes, with that user's grants
+            (<paramref name="typeAuth"/>) and claims.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.IHashIdService">
+            <summary>
+            DI-registered HashId service. Reads its configuration from <see cref="T:ShiftSoftware.ShiftEntity.Core.HashIdOptions"/>
+            (populated via the <c>x.HashId.RegisterHashId(...)</c> / <c>x.HashId.RegisterIdentityHashId(...)</c> /
+            <c>x.HashId.RegisterHashId(name, ...)</c> fluent API inside <c>AddShiftEntityWeb</c>) and
+            exposes Encode/Decode against a per-DTO hasher cache.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IHashIdService.IsAcceptUnencodedIds(System.String)">
+            <summary>
+            Returns the per-configuration <c>AcceptUnencodedIds</c> flag for the given configuration
+            name (resolves to <c>"Default"</c> when null). Returns false when the configuration isn't
+            registered.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IHashIdService.GetHasherFor(ShiftSoftware.ShiftEntity.Model.HashIds.JsonHashIdConverterAttribute)">
+            <summary>
+            Returns the hasher matching the attribute's effective configuration. Used by the
+            <c>TypeInfoResolver</c> modifier to build JSON converters with a live hasher at type-info
+            build time (after DI is fully configured), avoiding the attribute-construction-time timing
+            race that affected the legacy static path.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityDeleteAsync`1.DeleteAsync(`0,System.Nullable{System.Int64},ShiftSoftware.ShiftEntity.Core.RepositoryBypass)">
+            <summary>
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityDeleteAsync`1.DeleteAsync(`0,System.Nullable{System.Int64},System.Boolean,System.Boolean)"/> with the named <see cref="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass"/>
+            vocabulary instead of the positional bool pair. A default implementation forwards to the bool member, so
+            existing implementors get it for free.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityFind`1.FindAsync(System.Int64,System.Nullable{System.DateTimeOffset},ShiftSoftware.ShiftEntity.Core.RepositoryBypass)">
+            <summary>
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityFind`1.FindAsync(System.Int64,System.Nullable{System.DateTimeOffset},System.Boolean,System.Boolean)"/> with the named <see cref="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass"/>
+            vocabulary instead of the positional bool pair. A default implementation forwards to the bool member, so
+            existing implementors get it for free.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityFind`1.FindByIdempotencyKeyAsync(System.Guid,System.Nullable{System.DateTimeOffset},ShiftSoftware.ShiftEntity.Core.RepositoryBypass)">
+            <summary>
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityFind`1.FindByIdempotencyKeyAsync(System.Guid,System.Nullable{System.DateTimeOffset},System.Boolean,System.Boolean)"/> with the named
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass"/> vocabulary instead of the positional bool pair. A default implementation
+            forwards to the bool member, so existing implementors get it for free.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityFind`1.CanAccessAs(`0,ShiftSoftware.TypeAuth.Core.Access,ShiftSoftware.TypeAuth.Core.ITypeAuthService,ShiftSoftware.ShiftEntity.Core.ICurrentUserProvider)">
+            <summary>
+            Whether the user that <paramref name="user"/> and <paramref name="typeAuth"/> describe passes this
+            repository's data-level rules for <paramref name="entity"/> at <paramref name="access"/>: the same rules the
+            repository applies to its own reads and writes for the signed-in user, checked for another user. It checks
+            data-level access only. The caller checks the user's screen permission itself, with <c>typeAuth.Can(...)</c>.
+            <para>
+            A repository that cannot answer for another user must refuse. This default does: it throws
+            <see cref="T:System.NotSupportedException"/>.
+            </para>
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.IShiftEntityMapper">
+            <summary>
+            Non-generic marker for the mapper family. Its only purpose is to let generic parameters be
+            constrained to "a ShiftEntity mapper" without knowing the entity/DTO type arguments — e.g. the
+            <c>TMapper</c> of <c>ShiftEntityEndpointWithMapperAttribute&lt;…, TMapper&gt;</c>. The exact
+            <c>(entity, list, view)</c> triple is validated separately (at endpoint discovery).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftEntityMapper`3.MapToList(System.Linq.IQueryable{`0},ShiftSoftware.ShiftEntity.Core.MappingContext)">
+            <summary>
+            Projects the entity queryable onto the list DTO. Must stay an <b>expression</b> the database can
+            translate — a member-init <c>Select</c>, no helper calls inside the lambda — because everything the OData
+            pipeline does runs <i>after</i> this projection.
+            <para>
+            <b>Two members are mandatory, and omitting either takes the endpoint down:</b>
+            </para>
+            <list type="bullet">
+              <item>
+                <b><c>IsDeleted</c></b> — the Web layer appends <c>.Where(x =&gt; !x.IsDeleted)</c> to the
+                <i>already-projected DTO</i> queryable, not to the entity queryable. If the projection never binds it,
+                there is nothing for that predicate to reach.
+              </item>
+              <item>
+                <b><c>ID</c></b> — hash-id <c>$filter</c> rewriting and <c>$orderby</c> also run against the projected
+                DTO.
+              </item>
+            </list>
+            <para>
+            On EF Core an unbound member does not quietly default: the query fails to translate and the request
+            throws. So a missing <c>IsDeleted</c> is a 500 on every list call, and a missing <c>ID</c> is a 500 the
+            first time anyone sorts or filters by it — which is the shape that reaches production, because the grid
+            works until someone touches a column header. (In LINQ-to-Objects, e.g. a unit test over an array, the same
+            omission is silent and returns soft-deleted rows instead.)
+            </para>
+            <para>
+            The source generator binds both automatically. This is a contract for <i>hand-written</i> mappers and for
+            repositories that override <c>MapToList</c>. <c>MappingHelpers.MapBaseListFields</c> cannot help here — it
+            is an in-memory call and no projection can translate it; bind the two members inline.
+            </para>
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.IShiftEntityProtectable">
+            <summary>
+            Marks an entity that carries "protected" rows (e.g. system-seeded / built-in data) which must never be modified
+            or deleted through the normal CRUD path. The built-in
+            <c>ShiftRepository&lt;DB, EntityType, ListDTO, ViewAndUpsertDTO&gt;</c> enforces this in <c>UpsertAsync</c> /
+            <c>DeleteAsync</c>: an update or delete of a row whose <see cref="P:ShiftSoftware.ShiftEntity.Core.IShiftEntityProtectable.IsProtected"/> is <see langword="true"/> is
+            rejected with <c>403 Forbidden</c> (reads and listing are allowed).
+            <para>
+            The flag is per-row (some rows of a type are protected, others are not): the type is <em>protectable</em>, a given
+            row <em>is protected</em>. Opting in is just adding this interface to the class declaration and exposing the flag
+            (any stored property, or an explicit-interface implementation over an existing one). No repository override is
+            needed, so an otherwise simple entity can use an attribute-driven CRUD endpoint on the built-in repository while
+            still protecting its seeded rows.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftOdataList`2.GetIQueryable(System.Nullable{System.DateTimeOffset},System.Collections.Generic.List{System.String},ShiftSoftware.ShiftEntity.Core.RepositoryBypass)">
+            <summary>
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.IShiftOdataList`2.GetIQueryable(System.Nullable{System.DateTimeOffset},System.Collections.Generic.List{System.String},System.Boolean,System.Boolean)"/> with the named
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass"/> vocabulary instead of the positional bool pair. A default implementation
+            forwards to the bool member, so existing implementors get it for free.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.IShiftRepositoryAsync`3.UpsertAsync(`0,`2,ShiftSoftware.ShiftEntity.Core.ActionTypes,System.Nullable{System.Int64},System.Nullable{System.Guid},ShiftSoftware.ShiftEntity.Core.RepositoryBypass)">
+            <summary>
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.IShiftRepositoryAsync`3.UpsertAsync(`0,`2,ShiftSoftware.ShiftEntity.Core.ActionTypes,System.Nullable{System.Int64},System.Nullable{System.Guid},System.Boolean,System.Boolean)"/> with the named
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass"/> vocabulary instead of the positional bool pair. A default implementation
+            forwards to the bool member, so existing implementors get it for free.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.MappingContext">
+            <summary>
+            The ambient information handed to the mapping methods (<see cref="T:ShiftSoftware.ShiftEntity.Core.IShiftEntityMapper`3"/>).
+            A <c>readonly struct</c> (allocation-free on the hot
+            mapping path) so more can be added later — e.g. the acting user — WITHOUT changing every mapper signature.
+            A bare service provider is wrapped with <c>new MappingContext(services)</c>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.MappingContext.Services">
+            <summary>The service provider for resolving services on demand (localization, lookups, current user, …). May be null.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.MappingContext.ActionType">
+            <summary>
+            The action being performed (Insert/Update) when known — e.g. in <c>MapToEntity</c> during an upsert.
+            Null for reads/copies or when the caller didn't supply it.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingContext.WithFallbackServices(System.IServiceProvider)">
+            <summary>
+            Returns this context with <see cref="P:ShiftSoftware.ShiftEntity.Core.MappingContext.Services"/> filled from <paramref name="fallback"/> when it has
+            none (keeping <see cref="P:ShiftSoftware.ShiftEntity.Core.MappingContext.ActionType"/>). Used by the repository to supply its own service provider
+            when a caller didn't.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ShallowCopyTo``1(``0,``0)">
+            <summary>
+            Shallow-copies all settable properties from source to target, except ID, ReloadAfterSave, and AuditFieldsAreSet.
+            This is the default implementation for CopyEntity — override only if you need custom behavior.
+            Uses cached reflection (one-time cost per entity type).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.MapBaseFields``2(``0,``1)">
+            <summary>
+            Maps the common audit fields from a ShiftEntity to this view/upsert DTO.
+            Usage: new ProductDTO { ... }.MapBaseFields(entity)
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.MapBaseListFields``2(``0,``1)">
+            <summary>
+            Maps the common base fields from a ShiftEntity to this list DTO.
+            Not usable inside IQueryable projections (LINQ-to-SQL) — only for in-memory mapping.
+            Usage: new ProductListDTO { ... }.MapBaseListFields(entity)
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.CopyBaseFields``1(``0,``0)">
+            <summary>
+            Copies the common audit fields from one ShiftEntity to another.
+            Call this in CopyEntity, then copy only your domain-specific fields manually.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToSelectDTO(System.Int64,System.String)">
+            <summary>
+            Creates a ShiftEntitySelectDTO from a required (non-nullable) FK.
+            Usage: entity.ProductBrandID.ToSelectDTO(entity.ProductBrand?.Name)
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToSelectDTO(System.Nullable{System.Int64},System.String)">
+            <summary>
+            Creates a ShiftEntitySelectDTO from a nullable FK.
+            Returns null when the FK is null.
+            Usage: entity.CountryOfOriginID.ToSelectDTO(entity.CountryOfOrigin?.Name)
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToForeignKey(ShiftSoftware.ShiftEntity.Model.Dtos.ShiftEntitySelectDTO,System.String)">
+            <summary>
+            Parses a required (non-nullable) FK value from a ShiftEntitySelectDTO.
+            Usage: existing.ProductBrandID = dto.ProductBrand.ToForeignKey();
+            <para>
+            A missing, blank or non-numeric select is the CLIENT's mistake, so this throws a
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.ShiftEntityException"/> carrying 400 and naming the member, rather than the bare
+            <c>long.Parse</c> it used to be — which turned a blank <c>{"Value":""}</c> body into a 500 with a stack
+            trace and no indication of which field was at fault. The two paths that reach it that way are a payload
+            that passes validation with a blank Value, and minimal-API endpoints, whose validation filter runs
+            DataAnnotations only.
+            </para>
+            <para>
+            Never reached from a LIST projection: the generator inlines the select-DTO member-init there instead of
+            calling this, so no throwing code enters an expression tree.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToNullableForeignKey(ShiftSoftware.ShiftEntity.Model.Dtos.ShiftEntitySelectDTO,System.String)">
+            <summary>
+            Parses a nullable FK value from a ShiftEntitySelectDTO.
+            Returns null when the DTO is null or its Value is empty — clearing the FK is legitimate here, which is
+            why blank is not an error on this overload. A non-numeric Value still throws 400, as above.
+            Usage: existing.CountryOfOriginID = dto.CountryOfOrigin.ToNullableForeignKey();
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToShiftFiles(System.String)">
+            <summary>
+            Deserializes a JSON string to List&lt;ShiftFileDTO&gt;.
+            Returns an empty list when the string is null or empty.
+            Usage: dto.Photos = entity.Photos.ToShiftFiles();
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToJsonString(System.Collections.Generic.List{ShiftSoftware.ShiftEntity.Model.Dtos.ShiftFileDTO})">
+            <summary>
+            Serializes List&lt;ShiftFileDTO&gt; to a JSON string.
+            Returns null when the list is null.
+            Usage: entity.Photos = dto.Photos.ToJsonString();
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToLong(System.String,System.String)">
+            <summary>Parses a required <see cref="T:System.Int64"/> from its string form. Throws when the value is not a number.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToNullableLong(System.String,System.String)">
+            <summary>Parses a nullable <see cref="T:System.Int64"/>. Null or blank means null; anything else must be a number.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToGuid(System.String,System.String)">
+            <summary>Parses a required <see cref="T:System.Guid"/> from its string form.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToNullableGuid(System.String,System.String)">
+            <summary>Parses a nullable <see cref="T:System.Guid"/>. Null or blank means null.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToInvariantText``1(``0)">
+            <summary>Formats any value as invariant text — the source of a "number stored as text" DTO member.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToInvariantText``1(System.Nullable{``0})">
+            <summary>Formats a nullable value as invariant text. Null stays null.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToInvariantText(System.Boolean)">
+            <summary>bool has no IFormattable — "True"/"False" is its only form.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToValue``1(System.String,System.String)">
+            <summary>
+            Parses text into any parsable value type, and THROWS naming the member when it will not parse.
+            <para>
+            Deliberately not "parse or default". A member that quietly becomes 0 or 1970-01-01 saves a row that
+            looks fine and is wrong, and nothing anywhere reports it. A failure the caller can see and fix is
+            strictly better — and it is what AutoMapper did here too.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToNullableValue``1(System.String,System.String)">
+            <summary>Parses optional text. Null or blank means null; anything else must still parse.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToEnum``1(System.String,System.String)">
+            <summary>Parses text into an enum, by name or by numeric value. Case-insensitive.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToNullableEnum``1(System.String,System.String)">
+            <summary>Parses optional enum text. Null or blank means null.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityMappingException">
+            <summary>
+            A value arriving from a DTO could not be converted to the type the entity stores it in — for example the
+            text "abc" for a numeric foreign key.
+            <para>
+            Its own type so callers can tell a bad-input failure apart from a genuine server fault: this one is the
+            client's doing, and belongs on the 400 side of the line rather than the 500 side.
+            </para>
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.ShiftEntityMappingException.Member">
+            <summary>The source expression that produced the value, e.g. <c>dto.ServiceIntervalGroupID</c>.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Mapping.IShiftEntityMappingContext">
+             <summary>
+             The action a ShiftMapper map is running under — what <see cref="P:ShiftSoftware.ShiftEntity.Core.MappingContext.ActionType"/> is to an
+             <see cref="T:ShiftSoftware.ShiftEntity.Core.IShiftEntityMapper`3"/>, for maps that have no context parameter.
+            
+             <para>Scoped, and set by the repository around every map it runs: <see cref="P:ShiftSoftware.ShiftEntity.Core.Mapping.IShiftEntityMappingContext.ActionType"/> is
+             <c>Insert</c> or <c>Update</c> while a view DTO is being written onto an entity and null otherwise. A
+             mapper class that needs to know reads it from <c>Services</c> inside the value delegate —
+             <c>opt.MapFrom(d =&gt; context.Value.ActionType == ActionTypes.Insert ? … : …)</c> over a
+             <c>Lazy&lt;IShiftEntityMappingContext&gt;</c> — never at declaration time, where it is always null.</para>
+             </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Mapping.IShiftEntityMappingContext.ActionType">
+            <summary>Insert or Update during a write map; null for reads, copies, and outside the repository.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Mapping.ShiftEntityConversions">
+             <summary>
+             The framework's mapping conventions, as ShiftMapper rules — what the repository's generated mapping did by
+             hand-written convention until now, said once here for every map the framework declares and for every map a
+             data project writes itself.
+            
+             <para>Nothing here is an attribute on a programmer's type. The rules name the framework's OWN base types and
+             interfaces, so they reach an entity by what it derives from and a DTO by what it derives from, and a data
+             project never has to mention them: the markers on <c>ShiftRepository&lt;,,,&gt;</c> and the endpoint
+             attributes carry this pack as their <c>Rules</c>, which puts it at the furthest level of every map in a
+             project that closes them — nearer rules, a <c>ForMember</c> or a mapper class's own <c>CreateConversion</c>,
+             still win.</para>
+            
+             <para>Also shared by <c>RegisterShiftRepositories</c> (<c>ShareConversions</c>), so a host that registers
+             ShiftMapper itself gets it for its own maps too.</para>
+             </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Mapping.ShiftEntityConversions.ToRequiredLong(System.String,System.String)">
+            <summary>
+            <c>string → long</c> for a required member: blank is an error naming the request field, not 0. The
+            field is the SOURCE member of the mapping — <c>Brand</c> for <c>"ProductDTO.Brand.Value -&gt; Product.BrandID"</c>
+            — since that is the member the client sent. Same exception, same shape, as <see cref="M:ShiftSoftware.ShiftEntity.Core.MappingHelpers.ToForeignKey(ShiftSoftware.ShiftEntity.Model.Dtos.ShiftEntitySelectDTO,System.String)"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Mapping.ShiftEntityConversions.SourceMemberOf(System.String)">
+            <summary>
+            The member of the source the value was read from: the first step after the source type in a mapping
+            the generator writes as <c>"SourceType.Member[.Path] -&gt; DestinationType.Member"</c>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationRules`1">
+            <summary>
+            Lets an entity say which topics a save of it raises, without DI and without a save handler. Implement it on the entity class
+            for moments only the host knows, such as "the status became Resolved".
+            </summary>
+            <remarks>
+            <para>
+            The other two ways compose with this one: <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.RaiseWhenCreated``1(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic)"/> for "raise when
+            created" in one line, and <see cref="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationRule`1"/> for a rule that needs services.
+            </para>
+            <para>
+            The framework asks after every save of the host's context that writes the record, through a repository or a plain
+            <c>SaveChanges</c>, and raises what it returns once the save has committed. Read only the record's own values here. If
+            it throws, the failure is logged, the save isn't affected, and this save raises nothing for that record.
+            </para>
+            <para>
+            Some saves are never asked about: a save under <c>SuppressNotifications</c>, a save that doesn't accept its changes
+            (<c>acceptAllChangesOnSuccess: false</c>), and a write that goes around the change tracker (<c>ExecuteUpdate</c>,
+            <c>ExecuteDelete</c>, raw SQL). See <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.Original"/> for what a rule about a change
+            can and can't compare.
+            </para>
+            </remarks>
+            <typeparam name="TSelf">The entity type, by convention the implementing class itself.</typeparam>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationRules`1.GetTopicsToRaise(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange{`0})">
+            <summary>The topics this save raises on the record. An empty result is fine.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationWatchers">
+            <summary>
+            Lets an entity name the people attached to it, each with their topics, without DI. Implement it on the entity class
+            when people care about a record because of who they are on it, such as its customer or the person who created it.
+            Nobody has to add them to a subscribers list.
+            </summary>
+            <remarks>
+            It runs when an event is raised, and the result is not stored, so the list is never out of date and the entity's
+            table gains nothing. Read only the record's own loaded values here. If it throws, the failure is logged, the save
+            isn't affected, and the event carries on without watchers.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationWatchers.GetNotificationWatchers">
+            <summary>The people attached to this record. An empty result is fine.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailDetail">
+            <summary>One label and value in an email's details. A row with an empty value is left out.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailDetail.#ctor(System.String,System.String)">
+            <summary>One label and value in an email's details. A row with an empty value is left out.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent">
+            <summary>What an email says. The shared layout turns these fields into HTML and plain text.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent.Details">
+            <summary>The label and value rows, in order.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent.ButtonText">
+            <summary>The text of the button. The button appears when this and <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent.ButtonUrl"/> are both set.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent.ButtonUrl">
+            <summary>The link of the button, as an absolute http or https URL. Any other link leaves the button out.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent.ButtonFallbackText">
+            <summary>
+            The sentence above the fallback link under the button, in the email's language. English when left out.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationEmailContent`1">
+            <summary>
+            Fills in an email's fields for the topics of one entity type. The host implements this and registers it as a scoped
+            service. It runs in the event's own scope, in the culture of the save that raised the event, and with no signed-in
+            user.
+            <para>
+            <b>Protected fields stay masked.</b> An email can be forwarded, and it has no reveal step. When this maps the record
+            to a DTO with protected fields, call <c>PiiDtoProtector.Protect(dto)</c> and use each field's <c>Display</c>. That
+            needs no signed-in user. A map alone leaves the raw value in <c>Value</c>, so never use <c>Value</c> here. The
+            record's own properties are raw, so writing one of them into an email is a choice to send it unmasked.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationEmailContent`1.BuildAsync(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic,`0,System.Threading.CancellationToken)">
+            <summary>The email's fields, or null to send nothing for this event. That is logged.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailMessage">
+            <summary>One email, ready to send.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailMessage.#ctor(System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.String,System.String,System.String)">
+            <summary>One email, ready to send.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationEmailSender">
+            <summary>
+            Sends an email through whatever the host uses. The host implements this, and the framework depends on no sending
+            service. It is resolved in the event's own scope. Throwing is fine: the failure is logged and there is no retry.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUser">
+            <summary>A user who could sign in now, with what the access checks need.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUser.#ctor(System.Int64,ShiftSoftware.TypeAuth.Core.ITypeAuthService,ShiftSoftware.ShiftEntity.Core.ICurrentUserProvider,System.String,System.Boolean)">
+            <summary>A user who could sign in now, with what the access checks need.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUserLookup">
+            <summary>The outcome for the users asked about. Each one is in exactly one of the three.</summary>
+            <param name="Eligible">The users who could sign in now.</param>
+            <param name="NotEligible">The users who could not, with the reason. This is not an error.</param>
+            <param name="Unresolved">The users whose access can't be worked out, with the reason. They get nothing.</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUserLookup.#ctor(System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUser},System.Collections.Generic.IReadOnlyDictionary{System.Int64,System.String},System.Collections.Generic.IReadOnlyDictionary{System.Int64,System.String})">
+            <summary>The outcome for the users asked about. Each one is in exactly one of the three.</summary>
+            <param name="Eligible">The users who could sign in now.</param>
+            <param name="NotEligible">The users who could not, with the reason. This is not an error.</param>
+            <param name="Unresolved">The users whose access can't be worked out, with the reason. They get nothing.</param>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUserLookup.Eligible">
+            <summary>The users who could sign in now.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUserLookup.NotEligible">
+            <summary>The users who could not, with the reason. This is not an error.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationUserLookup.Unresolved">
+            <summary>The users whose access can't be worked out, with the reason. They get nothing.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationIdentityDirectory">
+            <summary>
+            What the send path reads about people and branches. ShiftIdentity implements it from its replicated documents. It is
+            resolved once per event, so one event is one resolver scope. Without it, an event reaches no users, teams or branch
+            tags, and that is logged. Plain addresses and customers don't need it.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationIdentityDirectory.LookUpUsersAsync(System.Collections.Generic.IReadOnlyCollection{System.Int64},System.Threading.CancellationToken)">
+            <summary>Whether each of these users could sign in now.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationIdentityDirectory.GetTeamMembersAsync(System.Int64,System.Threading.CancellationToken)">
+            <summary>The members of a team, or null when they aren't known.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationIdentityDirectory.GetBranchEmailsAsync(System.Int64,System.Threading.CancellationToken)">
+            <summary>The tagged addresses on a branch, or null when the branch has no document.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationRaiser">
+            <summary>
+            Announces that something happened to a record. The host keeps the decision about when: it calls this from a
+            save handler or from its own code. The framework works out who hears, checks who may hear, and sends the
+            email in the background. <c>AddNotifications</c> registers this, so it is resolved in the same scope as the save.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationRaiser.RaiseAsync``1(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic,``0,System.Collections.Generic.IEnumerable{System.Int64})">
+            <summary>
+            Queues the event. If a transaction is open on the host's context, the event waits for its commit, and a rollback
+            drops it. A failure here is logged and never reaches the save.
+            </summary>
+            <remarks>
+            Call this after the record is saved. A record that has no ID yet is refused and logged. The watchers run now, and
+            the culture of this call is the language of the email. The record itself is read again in the background, so the
+            email shows what was committed.
+            </remarks>
+            <param name="topic">One of the host's registered topics.</param>
+            <param name="record">The saved record.</param>
+            <param name="except">Users to leave out, such as the person who made the change.</param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationRule`1">
+            <summary>
+            A rule in DI that says which topics a save of a record raises. Use it when the rule needs services, or applies to
+            several entity types through a base class or an interface. Register it with
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddRule``2"/>, which also registers the class in DI. It is resolved in the
+            save's scope.
+            </summary>
+            <remarks>
+            <para>
+            It runs inside the save call, after the save has written its rows, and before the commit when a transaction is open,
+            so keep it quick. It answers a question and changes nothing: don't save from it. Code that reacts to a save by doing
+            something belongs in a save handler (<c>IAfterSaveHandler</c>, <c>IAfterCommitHandler</c>).
+            </para>
+            <para>
+            It composes with <see cref="T:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationRules`1"/> and <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.RaiseWhenCreated``1(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic)"/>:
+            every rule that applies runs, and a topic two rules return is raised once. If it throws, the failure is logged, the
+            save isn't affected, and this rule raises nothing on that save. The saves that are never asked about are listed on
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationRules`1"/>.
+            </para>
+            <para>
+            A context from a pool or a factory has no scope of its own, so its rules are resolved from the root provider and
+            can't use scoped services.
+            </para>
+            </remarks>
+            <typeparam name="TEntity">The record's type, or a base class or interface its type has.</typeparam>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationRule`1.GetTopicsToRaise(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange{`0})">
+            <summary>The topics this save raises on the record. An empty result is fine.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationSubscribersList">
+            <summary>
+            How the send path reads the subscribers list. It is this one interface, so the list can move later. It is called
+            once per event, in the event's own scope.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.INotificationSubscribersList.GetEntriesAsync(System.Threading.CancellationToken)">
+            <summary>
+            All the entries of the list. All of them, and not only one topic's, so that an entry naming a topic the code no
+            longer declares is logged at send time.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.InMemoryNotificationSubscribersList">
+            <summary>
+            A subscribers list held in memory. <c>AddNotifications</c> registers an empty one, so a host that only uses watchers
+            needs no file. <c>AddNotificationSubscribersJson</c> takes its place, and so does a host's own list.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.InMemoryNotificationSubscribersList.SetEntries(System.Collections.Generic.IEnumerable{ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO})">
+            <summary>Replaces the whole list.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1">
+            <summary>
+            What one save did to a record, for the rules that decide which topics it raises. The framework builds it after the
+            save has written the row, and raises what the rules return once the save has committed.
+            </summary>
+            <typeparam name="TEntity">The record's type, or the base class or interface a rule is written for.</typeparam>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.IsCreated">
+            <summary>Whether this save created the record. Otherwise it changed one that already existed.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.Entity">
+            <summary>The record as this save wrote it.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.Original">
+            <summary>The record's values from before this save, as a detached copy. Null when this save created it.</summary>
+            <remarks>
+            <para>
+            The copy is the context's own picture of the row before the save, so it holds the record's mapped columns only.
+            Navigations, owned types and members that aren't mapped are not copied: a rule that reads one of them here
+            reads a default value, and would see a change on every save.
+            </para>
+            <para>
+            It is what the database held only when the saving context loaded the record. For a record attached as modified
+            without being loaded (<c>Update</c>), it is what the caller passed in, so nothing "became" anything on that save.
+            </para>
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.Services">
+            <summary>The save's services, for a rule that needs to look something up. Most rules don't.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.Became(System.Func{`0,System.Boolean})">
+            <summary>
+            Whether the condition holds now and didn't before this save, such as "the status is Resolved". On a record this
+            save created, it's whether the condition holds.
+            </summary>
+            <remarks>
+            Write the condition on the record's own columns. See <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationChange`1.Original"/> for what the values from before the
+            save don't hold.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailAddress">
+            <summary>What counts as an email address on a subscribers list and in the send path.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailAddress.IsPlainAddress(System.String)">
+            <summary>
+            Whether the text, ignoring spaces around it, is one plain address. <c>Name &lt;a@b.example&gt;</c> and
+            <c>a@b.example, c@d.example</c> aren't, even though some of them read as a valid <see cref="T:System.Net.Mail.MailAddress"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailBody">
+            <summary>A composed email, without its recipients.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailBody.#ctor(System.String,System.String,System.String)">
+            <summary>A composed email, without its recipients.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailLayout">
+            <summary>
+            The layout of every notification email: logo, headline, detail rows, button with a fallback link, and footer, as
+            self-contained HTML and plain text. Every value is encoded, because a value can be text that a customer typed.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailLayout.Compose(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailContent,ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailOptions)">
+            <summary>Composes the email in the current culture.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationIdentityHashIds">
+            <summary>Reads the Identity hash IDs that a subscribers entry holds.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationIdentityHashIds.TryDecode(ShiftSoftware.ShiftEntity.Core.IHashIdService,System.String,ShiftSoftware.ShiftEntity.Model.HashIds.JsonHashIdConverterAttribute,System.Int64@)">
+            <summary>
+            Decodes a hash ID. Returns false for text that isn't one. <see cref="T:ShiftSoftware.ShiftEntity.Core.IHashIdService"/> gives 0 for a hash it
+            can't decode, and no record has that ID. It throws on such text when the hash settings aren't registered.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions">
+            <summary>What a host sets when it opts in with <c>AddNotifications</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.RequireVerifiedEmail">
+            <summary>
+            Whether a user needs a verified email address to get record content. On by default. An address on a subscribers
+            list isn't affected, because it has no user.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.Email">
+            <summary>The host's logo and footer, set once for every email.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.EventTimeout">
+            <summary>
+            How long one event may take. After this its work is abandoned and logged, and the next event carries on, so a
+            sender that hangs can't stop the queue. Two minutes by default.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.UseRepository``2">
+            <summary>
+            Names the repository whose rules decide whether a user can open a record of this type. Needed when a type has more
+            than one repository, because the check won't guess between them, or none registered as
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.IShiftEntityFind`1"/>, as with an attribute endpoint's built-in repository. The repository
+            must be registered as itself, which <c>RegisterShiftRepositories</c> does.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.Repositories">
+            <summary>The repositories named with <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.UseRepository``2"/>, by entity type.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.RaiseWhenCreated``1(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic)">
+            <summary>
+            Raises the topic whenever a save creates a record of this type, through a repository or a plain
+            <c>SaveChanges</c>, once the save has committed. One line in place of a save handler.
+            </summary>
+            <remarks>
+            <typeparamref name="TEntity"/> can also be a base class or an interface, and then every record that is one raises
+            the topic. A record of a class derived from an entity is raised as that entity, so its email content and
+            repository are the entity's. Register the topic in the same <c>AddNotifications</c> call or an earlier one. For
+            other moments, see <see cref="T:ShiftSoftware.ShiftEntity.Core.Notifications.IHasNotificationRules`1"/>, which also lists the saves that raise nothing, and
+            <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddRule``2"/>.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddRule``2">
+            <summary>
+            Adds a rule class that says which topics a save raises, for a rule that needs services or applies to several entity
+            types. This also registers the class in DI as a scoped service, unless it is registered already.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.CreatedRules">
+            <summary>The topics added with <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.RaiseWhenCreated``1(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic)"/>, each with its entity type.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.RuleClasses">
+            <summary>The rule classes added with <see cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddRule``2"/>, each with the entity type it is for.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddTopics``1">
+            <inheritdoc cref="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddTopics(System.Type)"/>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.AddTopics(System.Type)">
+            <summary>
+            Registers the topics a class declares, including those in its nested classes. A topic is a public
+            static field of type <see cref="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic"/>, the way action trees declare their actions.
+            Throws if the class declares none, because that is always a mistake.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationOptions.TakeAddedTopics">
+            <summary>The topics added since the last call. The registration moves them into the catalog.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailOptions">
+            <summary>The parts of every email that belong to the host and not to one topic.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailOptions.LogoUrl">
+            <summary>
+            The image at the top, or null for none. The sender decides how it reaches the inbox, so this is any value an img
+            src accepts there: an absolute https URL or a cid: reference.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationEmailOptions.Footer">
+            <summary>The text at the bottom, such as the company's name and address, or null for none.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationCreatedRule">
+            <summary>A topic raised when a record of the entity type, or of one that is assignable to it, is created.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationCreatedRule.#ctor(System.Type,ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic)">
+            <summary>A topic raised when a record of the entity type, or of one that is assignable to it, is created.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationRuleClass">
+            <summary>A rule class, and the entity type, base class or interface it is written for.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationRuleClass.#ctor(System.Type,System.Type)">
+            <summary>A rule class, and the entity type, base class or interface it is written for.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersEntryError">
+            <summary>One reason a subscribers entry is refused, and the part of the entry it is about.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersEntryError.#ctor(System.String,System.String)">
+            <summary>One reason a subscribers entry is refused, and the part of the entry it is about.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersEntryValidator">
+            <summary>
+            The rules a subscribers entry must pass. They need the host's topics and its hash settings. An entry that breaks them
+            is dropped when the list loads, and a host's test can prove that its list has none.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersEntryValidator.Validate(ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO,System.Collections.Generic.IEnumerable{ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO})">
+            <summary>The reasons this entry is refused. An empty list means it is valid.</summary>
+            <param name="entry">The entry to check.</param>
+            <param name="otherEntries">
+            The list's other entries for the same topic, to refuse a second entry with the same <c>where</c>.
+            </param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJsonSection">
+            <summary>What one section of a subscribers file holds.</summary>
+            <param name="Entries">The valid entries.</param>
+            <param name="Errors">One line for each entry that was dropped, or for a file that can't be read.</param>
+            <param name="Found">Whether the file has this section.</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJsonSection.#ctor(System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftEntity.Model.Notifications.NotificationSubscribersEntryDTO},System.Collections.Generic.IReadOnlyList{System.String},System.Boolean)">
+            <summary>What one section of a subscribers file holds.</summary>
+            <param name="Entries">The valid entries.</param>
+            <param name="Errors">One line for each entry that was dropped, or for a file that can't be read.</param>
+            <param name="Found">Whether the file has this section.</param>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJsonSection.Entries">
+            <summary>The valid entries.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJsonSection.Errors">
+            <summary>One line for each entry that was dropped, or for a file that can't be read.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJsonSection.Found">
+            <summary>Whether the file has this section.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJson">
+            <summary>
+            Reads a subscribers file: a JSON object whose keys are section names, normally environment names, each holding an array
+            of entries. A host uses this in a test to prove that its file has no invalid entries.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJson.GetSections(System.IO.Stream)">
+            <summary>The names of all the sections in the file.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJson.ReadSection(System.IO.Stream,System.String,ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersEntryValidator)">
+            <summary>
+            Reads one section, comparing its name ignoring case. Nothing in the file can make this throw: a problem becomes a
+            line in <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationSubscribersJsonSection.Errors"/>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic">
+            <summary>
+            One kind of news a host can announce about a record, for example "an invoice was created".
+            A host declares its topics in code as public static fields and registers them with
+            <c>AddNotifications</c>. The registration checks every topic and fails at startup if one is wrong.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.ID">
+            <summary>
+            The stable identity of the topic, qualified by the host's system name, for example
+            <c>Sales.Invoice.Created</c>. Subscribers lists store this value, so do not change it when
+            the wording of the topic changes.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.DisplayName">
+            <summary>The name people see. It can change at any time, because nothing refers to it.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.Description">
+            <summary>Explains to people when this topic is raised.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.ReadPermission">
+            <summary>
+            The read permission of the screen that shows the record. A user who doesn't have it gets no
+            email on this topic. Being on a list never grants it. Every topic needs one, except a
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.ForCustomers"/> topic, which can't have one because its recipients aren't users.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.AllowEmails">
+            <summary>
+            Whether a subscribers list may send this topic to plain email addresses, which have no user
+            to check. Off by default. A <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.ForCustomers"/> topic can't turn this on.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.ForCustomers">
+            <summary>
+            Whether this topic is written for customers. Off by default. Such a topic goes only to the
+            customers attached to the record, and a subscribers list can't name it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopicCatalog">
+            <summary>
+            The topics this host has registered. Use it to look up a topic by its ID or to list all of them.
+            <c>AddNotifications</c> registers it as a singleton, so a host that doesn't opt in doesn't have one.
+            The topics are added only during startup, and nothing can add one after that.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopicCatalog.#ctor(System.String)">
+            <summary>Creates an empty catalog. Topics are added through <c>AddNotifications</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopicCatalog.SystemName">
+            <summary>The host's system name. Every topic ID starts with this name.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopicCatalog.Topics">
+            <summary>All the topics, in the order they were registered.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopicCatalog.TryGetTopic(System.String,ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic@)">
+            <summary>
+            Tries to get the topic with exactly this ID. Returns false for an unknown ID, for example a
+            topic that a subscribers list still names but the code no longer declares.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopicCatalog.Add(ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic)">
+            <summary>Checks the topic and adds it. Throws if the topic is wrong, so the host fails at startup.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher">
+            <summary>
+            Someone attached to one record, and the topics they care about on it: an Identity user, an Identity team or a
+            customer. A user, and each member of a team, still has to pass the access checks. A customer gets only topics marked
+            <see cref="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic.ForCustomers"/>, at the address the record holds.
+            </summary>
+            <remarks>
+            A watcher cares because of this record. Someone who cares because of a kind of news, whatever the record, belongs on
+            the subscribers list instead.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.UserID">
+            <summary>The user's ID, for a user watcher. Null otherwise.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.TeamID">
+            <summary>The team's ID, for a team watcher. Null otherwise.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.CustomerEmail">
+            <summary>The address from the record, trimmed, for a customer watcher. Null otherwise.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.Topics">
+            <summary>The topics this watcher hears about on this record.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.User(System.Nullable{System.Int64},ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic[])">
+            <summary>
+            A user attached to this record, such as the person who created it. A record's user field is often empty, so
+            null is allowed, and that watcher hears nothing.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.Team(System.Nullable{System.Int64},ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic[])">
+            <summary>
+            A team attached to this record, such as the team it is assigned to. The members are read when the event is
+            handled, and each one is checked like any user. A record's team field is often empty, so null is allowed, and that
+            watcher hears nothing.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.Customer(System.String,ShiftSoftware.ShiftEntity.Core.Notifications.NotificationTopic[])">
+            <summary>
+            A customer attached to this record, at the address the record holds. A record's address is often empty, so null
+            or blank is allowed, and that watcher hears nothing.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWatcher.Watches(System.String)">
+            <summary>Whether this watcher hears about the topic with this ID.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWhereMatcher">
+            <summary>
+            Decides whether a <see cref="T:ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere"/> matches a record, using the markers the record already declares.
+            For a user it only narrows what the user hears, and the access checks still apply. For an address it is the only
+            check on the record, so anything it can't read doesn't match.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Notifications.NotificationWhereMatcher.Matches``1(ShiftSoftware.ShiftEntity.Model.Notifications.NotificationWhere,``0)">
+            <param name="where">The <c>where</c> to check.</param>
+            <param name="record">The record. <typeparamref name="TEntity"/> is its own type, which the markers name.</param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Phones.PhoneNumberOptions">
+            <summary>The host must use the same settings for validation, writes and exact lookup.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Phones.PhoneNumberOptions.DefaultRegion">
+            <summary>ISO region used for local numbers. Null requires an explicit international number.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Phones.PhoneNumberService">
+            <summary>Validates complete numbers using libphonenumber and formats them for the host's storage.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Phones.PhoneNumberService.#ctor(Microsoft.Extensions.Options.IOptions{ShiftSoftware.ShiftEntity.Core.Phones.PhoneNumberOptions})">
+            <summary>Validates complete numbers using libphonenumber and formats them for the host's storage.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Phones.ValidPhoneNumberAttribute">
+            <summary>Checks the raw value without mutating the member. Required handles missing values separately.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Pii.IPiiMasker">
+            <summary>Hosts may replace this service to apply their own masking rules.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Pii.PiiDtoProtector">
+            <summary>Clears raw wrapper values after mapping and before an ordinary response leaves the server.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Pii.PiiDtoProtector.#ctor(ShiftSoftware.ShiftEntity.Core.Pii.PiiFieldProtection)">
+            <summary>Clears raw wrapper values after mapping and before an ordinary response leaves the server.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Pii.PiiFieldProtection">
+            <summary>
+            Creates ordinary response fields from server declarations. A client-provided kind or display
+            never selects the mask, and raw values never enter an ordinary response wrapper.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Pii.PiiFieldProtection.#ctor(ShiftSoftware.ShiftEntity.Core.Pii.IPiiMasker)">
+            <summary>
+            Creates ordinary response fields from server declarations. A client-provided kind or display
+            never selects the mask, and raw values never enter an ordinary response wrapper.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Pii.PiiOptions">
+            <summary>Independent application actions for reveal/changes and partial search.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Pii.PiiOptions.Action">
+            <summary>Replaces the default permission for reveal and protected replacements or clears.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftEntity.Core.Pii.PiiOptions.PartialSearchAction">
+            <summary>Replaces the default permission for partial search. Exact lookup needs ordinary read access only.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass">
+            <summary>
+            What a repository call opts out of. The default everywhere is <see cref="F:ShiftSoftware.ShiftEntity.Core.RepositoryBypass.None"/> — data-level access and the
+            global repository filters both apply; a bypass is the explicit exception (reload-after-save, internal plumbing,
+            trusted background work). This is the named replacement for the positional
+            <c>disableDefaultDataLevelAccess</c>/<c>disableGlobalFilters</c> bool pair: the convenience overloads taking a
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.RepositoryBypass"/> forward into the original bool-taking virtual methods, so repositories that
+            override those keep receiving every call (see the forwarding notes on <c>ShiftRepository</c>).
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.RepositoryBypass.None">
+            <summary>Bypass nothing — data-level access and global repository filters apply (the default).</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.RepositoryBypass.DataLevelAccess">
+            <summary>
+            Skip data-level access entirely: the declared v2 policy (query filter and row authorization) and the legacy
+            default filters/row checks alike. Equivalent to <c>disableDefaultDataLevelAccess: true</c>.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.RepositoryBypass.GlobalFilters">
+            <summary>Skip the entity's global repository filters. Equivalent to <c>disableGlobalFilters: true</c>.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.RepositoryBypass.All">
+            <summary>Skip both — the fully unfiltered, unchecked access used by internal plumbing.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.IShiftEntityAudit">
+            <summary>
+            Non-generic seam exposing the audit fields the repository's SaveChanges sweep stamps. Implemented by
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntity`1"/> so the sweep can stamp EVERY changed auditable row in a unit of work —
+            cascaded children and unrelated entities alike — without needing each one's closed generic type.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityActionMap">
+            <summary>
+            Registry mapping entity CLR type names to the <see cref="T:ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction"/> that secures
+            the entity's own CRUD endpoints. Cross-entity surfaces (for example the standalone attention
+            endpoints) read it to apply the same TypeAuth checks that the entity's own endpoints apply.
+            </summary>
+            <remarks>
+            <para>Three sources feed the map:</para>
+            <list type="bullet">
+              <item>Attribute endpoints (<c>[ShiftEntitySecureEndpoint&lt;…&gt;]</c>) are registered
+              automatically by <c>RegisterShiftRepositories</c>, which resolves the action from the
+              attribute's action tree.</item>
+              <item><c>MapShiftEntitySecureCrud</c> registers automatically at map time when it is called
+              with a non-null action.</item>
+              <item>Classic <c>ShiftEntitySecureControllerAsync</c> apps must call
+              <c>services.AddShiftEntityAction&lt;TEntity&gt;(action)</c> explicitly. The controller
+              receives its action through its constructor, so the framework cannot see the action at
+              startup.</item>
+            </list>
+            <para>
+            Thread-safe. Entity type names use the CLR short name with exact, case-sensitive matching —
+            the same keys as <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityDtoMap"/>.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.ShiftEntityActionMap.Register(System.String,ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction)">
+            <summary>
+            Registers a mapping from an entity type name to its action. Registering the same entity
+            type name again overwrites the previous action — the last registration is the one kept.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.ShiftEntityActionMap.TryGetAction(System.String,ShiftSoftware.TypeAuth.Core.Actions.ReadWriteDeleteAction@)">
+            <summary>Tries to get the action for the given entity type name.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityDtoMap">
+            <summary>
+            General-purpose registry mapping entity CLR type names to their ViewAndUpsertDTO types.
+            Built during <c>RegisterShiftRepositories</c> by scanning repository base-type generic
+            arguments. Used by attention endpoints to resolve hash-ID encoding per entity type.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.ShiftEntityDtoMap.Register(System.String,System.Type)">
+            <summary>Registers a mapping from an entity type name to its DTO type.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.ShiftEntityDtoMap.GetDtoType(System.String)">
+            <summary>Returns the DTO type for the given entity type name, or <c>null</c> if not registered.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.ShiftEntityDtoMap.TryGetDtoType(System.String,System.Type@)">
+            <summary>Tries to get the DTO type for the given entity type name.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.ShiftEntityDtoMap.PopulateFromAssemblies(System.Collections.Generic.IEnumerable{System.Reflection.Assembly})">
+            <summary>
+            Scans the given assemblies for <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftRepositoryBase"/> subclasses and extracts
+            entity → DTO type mappings from their generic arguments.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Tagging.IShiftEntityTaggable">
+            <summary>
+            Opt-in marker for entities that participate in the framework's tagging system.
+            Implementing this enables an auto-wired many-to-many to <see cref="T:ShiftSoftware.ShiftEntity.Core.Tagging.Tag"/> when
+            tagging is registered via <c>AddShiftTagging</c>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Tagging.ShiftTagTableAttribute">
+            <summary>
+            Overrides the auto-generated many-to-many join table name for a taggable entity.
+            Default name is <c>{EntityClrName}Tags</c>.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.Tagging.TagProjection">
+            <summary>
+            The single, canonical <see cref="T:ShiftSoftware.ShiftEntity.Core.Tagging.Tag"/> → <see cref="T:ShiftSoftware.ShiftEntity.Model.Dtos.Tagging.TagDTO"/> projection. Tag IDs are plain
+            integers (no HashId) and the DTO shape is framework-owned, so this is a simple hand projection —
+            no mapper needed. It is the one source of truth for the read-side view auto-mapping (<see cref="M:ShiftSoftware.ShiftEntity.Core.Tagging.TagProjection.ToDtoList(System.Collections.Generic.IEnumerable{ShiftSoftware.ShiftEntity.Core.Tagging.Tag})"/>,
+            materialized) and for the tag endpoints' own <c>ShiftTagMapper</c>; a taggable entity's LIST projection
+            carries its tags through the framework's <c>Tag → TagDTO</c> ShiftMapper map instead, and a hand-written
+            <c>MapToList</c> writes the <c>Tags</c> binding itself.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftEntity.Core.Tagging.TagProjection.ToDto">
+            <summary>Canonical EF-translatable <see cref="T:ShiftSoftware.ShiftEntity.Core.Tagging.Tag"/> → <see cref="T:ShiftSoftware.ShiftEntity.Model.Dtos.Tagging.TagDTO"/> projection.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Tagging.TagProjection.ToDtoList(System.Collections.Generic.IEnumerable{ShiftSoftware.ShiftEntity.Core.Tagging.Tag})">
+            <summary>
+            Materialized projection for already-loaded tags (the single-entity read path).
+            <para>
+            Deliberately does NOT filter soft-deleted tags. A tag that was attached to an entity stays on that entity
+            and is returned as-is; retiring a tag from the vocabulary only stops it being attached to anything NEW
+            (<c>TaggingPipeline</c> resolves live tags only). Soft-delete filtering is the repository and OData
+            layer's job, not mapping's — see the note on Step B10 in the AutoMapper-removal plan.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftEntity.Core.Tagging.TagProjection.ToDtoSingle(ShiftSoftware.ShiftEntity.Core.Tagging.Tag)">
+            <summary>
+            Materialized projection of ONE already-loaded tag, so <see cref="!:ShiftTagMapper.MapToView"/> can reuse
+            this definition instead of restating the tag shape. The caller chains <c>MapBaseFields</c> for the audit
+            columns this projection deliberately leaves out.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Core.WherePropertyFinder.PropertyAccessFinder">
+            <summary>
+            Inner visitor that traverses the lambda body to find property access.
+            Stops as soon as the property is found.
+            </summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.TypeFromAssembly_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the TypeFromAssembly method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.TypeFromAssembly_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_EE278FE5251CBD6F821FDE2D69FACE814B79BB9ABF22A4B336BB3937509D9C13">
+            <summary>Supports searching for the string "type '".</summary>
+        </member>
+        <member name="M:Microsoft.Extensions.DependencyInjection.IServiceCollectionExtensions.AddShiftEntityHashId(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.ShiftEntity.Core.HashIdOptions})">
+            <summary>
+            Registers only <see cref="T:ShiftSoftware.ShiftEntity.Core.IHashIdService"/> and the <see cref="T:ShiftSoftware.ShiftEntity.Core.HashIdOptions"/> slice of
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.ShiftEntityOptions"/>. Use this from hosts that need HashId encode/decode but
+            don't want the rest of the ShiftEntity stack (Azure storage converters, claim providers,
+            MVC plumbing) — e.g. data sync agents, console tools, or any non-web
+            process. For MVC hosts use <c>AddShiftEntityWeb</c>; for Azure Functions Worker hosts that
+            use the AspNetCore extension use <c>AddShiftEntityFunctions</c>.
+            </summary>
+        </member>
+        <member name="M:Microsoft.Extensions.DependencyInjection.IServiceCollectionExtensions.AddShiftEntityHashIdCore(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Registers <see cref="T:ShiftSoftware.ShiftEntity.Core.IHashIdService"/> as a singleton without touching options. Shared by
+            the narrow <see cref="M:Microsoft.Extensions.DependencyInjection.IServiceCollectionExtensions.AddShiftEntityHashId(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.ShiftEntity.Core.HashIdOptions})"/> entry point and the broader
+            <c>AddShiftEntity</c> internal registration so the service descriptor lives in exactly one
+            place.
+            </summary>
+        </member>
+        <member name="M:Microsoft.Extensions.DependencyInjection.IServiceCollectionExtensions.AddShiftEntity(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.ShiftEntity.Core.ShiftEntityOptions})">
+            <summary>
+            Registers ShiftEntity core services with the given configuration.
+            Multiple calls to <c>services.Configure&lt;ShiftEntityOptions&gt;(...)</c> are additive.
+            Internal — consumers go through <c>AddShiftEntityWeb</c> (MVC hosts) or
+            <c>AddShiftEntityFunctions</c> (Functions Worker AspNetCore hosts), which both call
+            this internally so the core is wired exactly once.
+            </summary>
+        </member>
+        <member name="M:Microsoft.Extensions.DependencyInjection.IServiceCollectionExtensions.AddShiftEntity(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Registers ShiftEntity core infrastructure without configuring options.
+            Options can be registered separately via <c>services.Configure&lt;ShiftEntityOptions&gt;(o => { ... })</c>.
+            Internal — see the overload above for the rationale.
+            </summary>
+        </member>
+    </members>
+</doc>

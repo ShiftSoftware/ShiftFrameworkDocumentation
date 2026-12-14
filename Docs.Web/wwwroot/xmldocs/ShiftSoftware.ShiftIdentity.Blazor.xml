@@ -1,0 +1,242 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.ShiftIdentity.Blazor</name>
+    </assembly>
+    <members>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Components.RedirectToAuthFlow">
+            <summary>
+            Inspects the authenticated user's <see cref="F:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityClaims.TokenPurpose"/> claim and,
+            when the token represents an in-progress auth flow, redirects to the matching form.
+            Replaces the former per-flow components (RedirectToChangePassword, RedirectToTwoFactor,
+            RedirectToTwoFactorEnrollment).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Extensions.IdentityAdmissionSessionExtensions.AddIdentityAdmissionSession(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Func{System.IServiceProvider,System.Net.Http.HttpClient},System.String)">
+            <summary>
+            Sets up the v2 session with an HTTP client and storage that the caller chooses. An app that calls
+            <c>AddShiftIdentity</c> does not need this: it renews through v2 already. Two kinds of host use it: a host
+            without <c>AddShiftIdentity</c>, such as a server-side circuit (it keeps the session in scoped memory), and a
+            development client that gives the session its own HTTP client and its own storage key.
+            Supply a dedicated HTTP client based at the identity API root, without a bearer handler.
+            A storage key selects isolated browser persistence; otherwise register persistence before calling this,
+            or use the default scoped in-memory storage for server circuits.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Extensions.IdentityAdmissionSessionExtensions.RenewAsync(ShiftSoftware.ShiftIdentity.Blazor.IdentitySession)">
+            <summary>Renews through the session's registered transport, sharing any renewal already in progress.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Extensions.WebAssemblyHostExtensions.RefreshTokenAsync(Microsoft.AspNetCore.Components.WebAssembly.Hosting.WebAssemblyHost,System.Int32)">
+            <summary>
+            Renews the stored session now, and then every <paramref name="everySeconds"/> seconds while this tab is visible,
+            through the Identity host's v2 refresh address. Each renewal also records the user's last activity there.
+            </summary>
+            <exception cref="T:ShiftSoftware.ShiftIdentity.Blazor.Services.IdentityHostUpgradeRequiredException">
+            The Identity host has no v2 refresh address: it runs an older release, or its authority is off. The app stops
+            here, before it runs, with an error that says so.
+            </exception>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession">
+            <summary>Owns token renewal for the host. Customize persistence through <see cref="T:ShiftSoftware.ShiftIdentity.Blazor.IIdentityTokenStorage"/>.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.GetToken">
+            <summary>Reads the current access token synchronously for authentication state. Use GetTokenAsync for requests.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.GetTokenAsync">
+            <summary>Returns the stored token, renewing ordinary sessions when missing or within ten seconds of expiry.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.RenewAsync">
+            <summary>Renews through the same single-flight and storage-generation checks as refresh on read.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.NotifyChangedElsewhere">
+            <summary>
+            Tells the app that another tab or window changed the stored session: it renewed it, signed in or signed out.
+            This tab's own writes tell the app already.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.IIdentityTokenStorage">
+            <summary>
+            Persists credentials for <see cref="T:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession"/>. Implementations only read, write and remove
+            stored values; renewal and session policy belong to the framework.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.IAdministratorConfirmation.ConfirmAsync(System.String,System.Threading.CancellationToken)">
+            <summary>Returns the confirmed session's access token, or null on cancellation or failure.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.AdministratorActionContinuation">
+            <summary>One continuation after an explicit refusal that guarantees the action did not commit.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AdministratorActionContinuation.#ctor(ShiftSoftware.ShiftIdentity.Blazor.IdentitySession,ShiftSoftware.ShiftIdentity.Blazor.Services.IAdministratorConfirmation,System.Uri)">
+            <summary>One continuation after an explicit refusal that guarantees the action did not commit.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.AdmissionUiContext">
+            <summary>Explicit host opt-in for routed account screens. Hosts must supply only the staged authority.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AdmissionUiContext.#ctor(ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow,ShiftSoftware.ShiftIdentity.Blazor.IdentitySession,System.Net.Http.HttpClient)">
+            <summary>Explicit host opt-in for routed account screens. Hosts must supply only the staged authority.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow">
+            <summary>Opt-in staged flow. Restricted credentials live only in this component's memory.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.TurnOffAccountMfaAsync(System.String,System.Int64,System.String)">
+            <summary>Turns off another account's MFA where it is optional, with the note of the identity check behind the request.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.TurnOffAccountMfaAsync(System.String,System.String,System.String)">
+            <summary>The same for a dashboard form that holds the target's encoded key instead of its numeric ID.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.StartAdministratorProviderAsync">
+            <summary>
+            The provider sign-in that confirms the administrator (<see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationChallenge.Provider"/>): the popup's
+            address (<see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderRedirect"/>), bound to the pending confirmation. The confirmation stays pending; complete
+            it with <see cref="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.CompleteAdministratorProviderAsync"/> once the popup reports back.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.CompleteAdministratorProviderAsync">
+            <summary>
+            Completes a provider confirmation: the confirmed session, the Shift MFA step where the host asks for it, or
+            <see cref="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.AuthorizationPending"/> while the provider has not returned (the confirmation stays pending).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.CreateAppCodeAsync(System.String,ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest)">
+            <summary>
+            Creates a one-time code that signs the user in to another app, from this application's own session. The app
+            exchanges the code at <c>api/identity/v2/app-code/token</c> within five minutes. An account that owes a step
+            (a password change or an MFA step) answers with a challenge that this request cannot continue: the user must
+            sign in again. The request never reads, replaces or removes the browser's stored session.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.#ctor(System.Net.Http.HttpClient,ShiftSoftware.ShiftIdentity.Blazor.IdentitySession,System.TimeProvider)">
+            <summary>Opt-in staged flow. Restricted credentials live only in this component's memory.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.TurnOffMfaAsync(System.String,System.String)">
+            <summary>
+            Turns off the signed-in account's own authenticator with a current code from it. One request, no operation: on
+            success the answer's fresh session for this device is stored, and every other session of the account has ended.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.IssueMfaRecoveryAsync(System.String,System.String,System.String)">
+            <summary>The same issuance for a dashboard form that holds the target's encoded key instead of its numeric ID.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ReadAuthenticatorAsync(System.String)">
+            <summary>
+            Reads the signed-in account's authenticator state for the account screens. A read only: it proves nothing,
+            changes no pending operation and never touches the browser's stored credentials.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ReadDeviceAuthorizationAsync(System.String)">
+            <summary>
+            Which device asks with this code, and the code's state. A read only, without a session. A code that matches
+            nothing counts against this address's failed-code budget on the server.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ApproveDeviceAuthorizationAsync(System.String,System.String,System.String)">
+            <summary>
+            Signs the device that shows <paramref name="userCode"/> in as the account these credentials prove. A wrong
+            password counts against that account, as at login. An account that owes a step answers with a challenge that
+            cannot be continued here: it must sign in normally first.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.DenyDeviceAuthorizationAsync(System.String)">
+            <summary>Refuses the device that shows <paramref name="userCode"/>. The device stops asking with that code.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ReadProvidersAsync">
+            <summary>
+            The sign-in providers the host turned on. Best effort: whatever goes wrong reading them (an older API without the
+            route included), the login screen shows no provider and password sign-in is unaffected.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ReadProviderLinksAsync(System.String,System.String)">
+            <summary>
+            The provider accounts that can sign in to the signed-in account, or to <paramref name="userKey"/>'s for an
+            operator. A read only; it changes no pending operation and never touches stored credentials.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.StartMicrosoftAsync">
+            <summary>
+            Starts a Microsoft sign-in. On success the caller keeps the verifier for the page's return and sends the
+            browser to the redirect. The same as <see cref="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.StartProviderAsync(ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider)"/> for Microsoft.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.CompleteMicrosoftAsync(System.String,System.String)">
+            <summary>
+            Completes a Microsoft sign-in. The same as <see cref="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.CompleteProviderAsync(ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider,System.String,System.String)"/> for Microsoft.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.RouteName(ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider)">
+            <summary>The provider's name in its routes and in the login screen's return fragment.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.StartProviderAsync(ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider)">
+            <summary>
+            Starts a provider sign-in. On success the caller keeps <paramref name="verifier"/> for the page's return (the
+            browser leaves for the provider, so this flow's memory does not survive) and sends the browser to the redirect.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.CompleteProviderAsync(ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider,System.String,System.String)">
+            <summary>
+            Completes a provider sign-in with the handle the return carried and the verifier kept when it started. The
+            answer is a session, or a Shift MFA step that continues in this flow like a password sign-in's.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticatorCodeFeed">
+            <summary>Development code snapshots expire against elapsed time, independent of the browser's wall clock.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticatorCodeFeed.#ctor(System.TimeProvider)">
+            <summary>Development code snapshots expire against elapsed time, independent of the browser's wall clock.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.IdentityCookieStore">
+            <summary>
+            Keeps the access token in local storage and the refresh token in a cookie, so apps served from the
+            configured cookie domain share a single session.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.IdentityHostUpgradeRequiredException">
+            <summary>
+            The Identity host answered 404 Not Found at a v2 sign-in address. Either the host runs an older ShiftIdentity
+            release that does not have the address, or its authority is off. The app stops with this error. It does not retry
+            quietly, and it does not sign the user out.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Blazor.Services.IdentityHostUpgradeRequiredException.Address">
+            <summary>The address that answered 404 Not Found.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Blazor.Services.IdentityHostUpgradeRequiredException.RequiredRelease">
+            <summary>The ShiftIdentity release of this app. An Identity host on this release or a later one has the address.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.InMemoryIdentityTokenStorage">
+            <summary>Persistence for one server circuit. Register as scoped so circuits never share credentials.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Blazor.Services.ShiftIdentityHttpClient">
+            <summary>
+            The HTTP client for the identity API's sign-in addresses: the code exchange and the session renewal. Its base
+            address is the API root, and it has no bearer handler: each request carries its own credential, and a renewal must
+            not run through the handler that asks for one.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.ShiftIdentityHttpClient.ApiRootOf(System.String)">
+            <summary>
+            The identity API root for the configured identity API base URL. The base URL ends with the <c>api/</c> segment
+            that the older relative routes live under (<c>https://identity.example/api/</c>). The v2 addresses start at the
+            root above it (<c>https://identity.example/api/identity/v2/…</c>). A base URL without that segment is taken as
+            the root itself.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Blazor.ShiftIdentityBlazorOptions.RefreshTokenStorage">
+            <summary>
+            Where the refresh token is kept. Use <see cref="F:ShiftSoftware.ShiftIdentity.Blazor.RefreshTokenStorage.Cookie"/> together with
+            <see cref="P:ShiftSoftware.ShiftIdentity.Blazor.ShiftIdentityBlazorOptions.CookieDomain"/> to share a session across apps on the same parent domain.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Blazor.ShiftIdentityBlazorOptions.CookieDomain">
+            <summary>
+            Domain the refresh token cookie is written to, e.g. "example.com" to share it with sibling apps.
+            Only used when <see cref="P:ShiftSoftware.ShiftIdentity.Blazor.ShiftIdentityBlazorOptions.RefreshTokenStorage"/> is <see cref="F:ShiftSoftware.ShiftIdentity.Blazor.RefreshTokenStorage.Cookie"/>.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Blazor.RefreshTokenStorage.LocalStorage">
+            <summary>Refresh token is kept in local storage, scoped to this app's origin.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Blazor.RefreshTokenStorage.Cookie">
+            <summary>Refresh token is kept in a cookie, so apps sharing the cookie domain share the session.</summary>
+        </member>
+    </members>
+</doc>

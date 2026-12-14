@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.TypeAuth.Blazor</name>
+    </assembly>
+    <members>
+        <member name="M:ShiftSoftware.TypeAuth.Blazor.Extensions.IServiceCollectionExtensions.AddTypeAuth(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.TypeAuth.Blazor.TypeAuthBlazorOptions})">
+            <summary>
+            Set dependency injections for TypeAuth with action tree configuration.
+            Multiple calls to <c>services.Configure&lt;TypeAuthBlazorOptions&gt;(...)</c> are additive.
+            </summary>
+            <param name="services"></param>
+            <param name="configure"></param>
+            <returns>The service collection</returns>
+        </member>
+        <member name="M:ShiftSoftware.TypeAuth.Blazor.Extensions.IServiceCollectionExtensions.AddTypeAuth(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Set dependency injections for TypeAuth without configuring action trees.
+            Action trees can be registered separately via <c>services.Configure&lt;TypeAuthBlazorOptions&gt;(o => o.AddActionTree&lt;T&gt;())</c>.
+            </summary>
+            <param name="services"></param>
+            <returns>The service collection</returns>
+        </member>
+    </members>
+</doc>

@@ -1,0 +1,2150 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.ShiftBlazor</name>
+    </assembly>
+    <members>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.AttentionBadge">
+            <summary>
+            Severity-colored chip showing an attention level. Renders an icon, optional label,
+            and optional count. Used in the cross-entity list and as a per-signal element inside
+            the <see cref="T:ShiftSoftware.ShiftBlazor.Components.AttentionBanner"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBadge.Severity">
+            <summary>Severity level to display. The badge is hidden when <c>null</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBadge.Count">
+            <summary>Number of signals at this severity. Displayed as <c>(N)</c> when greater than 1.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBadge.ShowLabel">
+            <summary>Whether to show the severity label text (e.g. "Warning"). Defaults to <c>true</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBadge.Size">
+            <summary>Chip size. Defaults to <see cref="F:MudBlazor.Size.Small"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBadge.Tooltip">
+            <summary>Tooltip text shown on hover.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.AttentionBanner">
+            <summary>
+            Soft-tinted banner pinned to a form's top, listing active attention signals with severity
+            icons, reasons, and timestamps. Supports explicit acknowledge (via the Acknowledge button)
+            and auto-clear-on-open modes. Integrated into <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1"/> automatically.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBanner.Signals">
+            <summary>All signals (active + cleared) for the entity. Only active (uncleared) signals are rendered.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBanner.ShowAcknowledgeButton">
+            <summary>Whether to show the Acknowledge button. Defaults to <c>true</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBanner.OnAcknowledge">
+            <summary>Callback invoked when the user clicks the header acknowledge button (clears all).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBanner.OnClearSignal">
+            <summary>
+            Invoked with a single signal when the user dismisses that row. When unset, rows are
+            display-only and only the header acknowledge button (if enabled) clears.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBanner.HeaderOverride">
+            <summary>Overrides the default header text ("This record needs attention").</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionBanner.FooterNote">
+            <summary>Note displayed in the header area when the acknowledge button is hidden (e.g. "Auto-cleared on open").</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.AttentionHistoryDialog">
+            <summary>
+            Modal dialog showing a timeline of all attention signals (active and cleared) for an entity,
+            with raised-at / cleared-at timestamps, severity indicators, and source/category metadata.
+            Opened from the bell icon in <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1"/>'s toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionHistoryDialog.Signals">
+            <summary>All signals (active + cleared) to display in the timeline.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionHistoryDialog.EntityType">
+            <summary>Entity type name shown in the dialog header.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionHistoryDialog.EntityId">
+            <summary>Entity identifier shown in the dialog header.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.AttentionInlineIndicator">
+            <summary>
+            Small severity-colored dot rendered inline in a list cell. Emits CSS marker classes
+            (<c>attention-row--critical</c>, <c>attention-row--warning</c>, <c>attention-row--info</c>)
+            consumed by <c>ShiftList</c>'s row-tint styling.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionInlineIndicator.Severity">
+            <summary>Severity level determining dot color. The indicator is hidden when <c>null</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionInlineIndicator.Tooltip">
+            <summary>Tooltip text shown on hover.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge">
+            <summary>
+            Count badge for navigation menus. It shows how many records of one entity set currently
+            need attention, and it updates live. Inside a nav link it renders as a small bubble on the
+            link's icon. The bubble looks the same when the drawer is open and when it is collapsed to
+            its narrow icon-only (mini) state. Outside a nav link it renders as an inline pill. Nothing
+            is rendered while the count is zero. Updates arrive in real time through the attention hub,
+            with a periodic poll as a fallback.
+            </summary>
+            <remarks>
+            The count comes from
+            <c>GET {base}/{EntitySet}?$filter=HasActiveAttention eq true&amp;$count=true&amp;$top=0</c>.
+            The entity set's list DTO must therefore expose the attention summary columns
+            (<c>IHasAttentionSummary</c>); otherwise the filter cannot bind. The count query goes
+            through the entity's normal list authorization (TypeAuth plus data-level filters), so the
+            badge never counts records the user cannot list. The hub subscription is created once, at
+            first render, from the <see cref="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.EntitySet"/> and <see cref="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.BaseUrl"/> values of that
+            moment; the count query re-reads them on every refresh. Changing them on a live instance
+            is therefore not supported — the real-time updates would keep following the old values.
+            Use <c>@key</c> to force a new instance when they must change.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.EntitySet">
+            <summary>
+            The OData entity set to count (e.g. <c>"Invoice"</c>). Its first path segment is also
+            used as the attention hub entity type. This is the same convention <c>ShiftList</c> uses.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.BaseUrl">
+            <summary>
+            Overrides the API base address for both the count query and the hub subscription.
+            Defaults to the app's configured base address.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.PollInterval">
+            <summary>
+            Interval of the periodic fallback poll. Zero or negative disables polling, leaving only
+            the real-time hub updates. Defaults to one minute.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.MaxCount">
+            <summary>Cap on the displayed number; anything above renders as e.g. <c>"99+"</c>. Defaults to 99.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.Class">
+            <summary>CSS classes applied to the pill.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.Style">
+            <summary>Inline styles applied to the pill.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.AriaLabelTemplate">
+            <summary>
+            Template for the pill's <c>aria-label</c>; <c>{0}</c> is replaced with the displayed
+            count. Defaults to an English phrase — supply a localized template in multi-language apps.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.ResolveBaseAddress">
+            <summary>
+            The API base address for the count query and the hub subscription: explicit
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.BaseUrl"/>, else the app's configured base — the same default resolution the
+            request components use.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.RefreshCountAsync">
+            <summary>
+            Re-reads the count of records with active attention. On failure, the last shown count
+            stays. The badge is a passive indicator and must never show an error of its own.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.SubscribeToAttentionUpdatesAsync">
+            <summary>
+            Subscribes to the attention hub for this entity set's type. A failed connection is
+            ignored: real-time updates are optional, and the periodic fallback poll still keeps
+            the count updated.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.OnAttentionChanged(ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload)">
+            <summary>
+            Handles a real-time attention event. Raised and Cleared both change the count, so both
+            trigger a refresh. Local echoes published by a component that just cleared attention
+            arrive through this same handler. That is why a clear made in this window shows here
+            immediately, even though the server excludes the acting window from its own broadcast.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.AttentionNavBadge.PollAsync">
+            <summary>
+            Periodic fallback poll. It covers hub outages, and it covers attention changes made by
+            code paths that neither reach the hub group nor publish locally.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList">
+            <summary>
+            Cross-entity Blazor component that aggregates active attention signals across all
+            <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.IHasIndexedAttention"/> entities.
+            Fetches from a standalone endpoint and renders a table with severity, entity type,
+            category, reason, timestamps, and per-row open-actions (popup, new tab, same tab).
+            Entities using JSON-shadow storage do not appear here by design.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.Endpoint">
+            <summary>
+            API endpoint URL that returns active attention signals (e.g. "api/attention/active").
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.EntityRoutes">
+            <summary>
+            Maps entity type names to route prefixes for navigation.
+            For example: { "Invoice" => "/invoices", "Product" => "/products" }.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.OnPopupClosed">
+            <summary>
+            Callback invoked after a popup is closed, to refresh the list.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.LoadSignals">
+            <summary>Fetches active signals from <see cref="P:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.Endpoint"/> and refreshes the table.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.GetEntityRoute(ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal)">
+            <summary>Resolves a navigation route for the signal's entity using <see cref="P:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.EntityRoutes"/>.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.OpenPopup(ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal)">
+            <summary>Opens the entity form in a modal popup, then reloads the list on close.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.OpenNewTab(System.String)">
+            <summary>Navigates to the entity route in a new browser tab.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.NeedsAttentionList.OpenSameTab(System.String)">
+            <summary>Navigates to the entity route in the current tab.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.FileUploader.MaxFileCount">
+            <summary>
+            Maximum number of files allowed to be uploaded. Set to -1 for unlimited.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.FileUploader.ViewGallery(ShiftSoftware.ShiftBlazor.Components.UploaderItem)">
+            <summary>
+            Opens the gallery on <paramref name="startAt"/>, or on the first file when it is null.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.UploaderItem.CanPreview">
+            <summary>An uploaded image or video, which the gallery can show; clicking it opens the gallery there.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ImageViewer.Values">
+            <summary>
+            Files to display. Use this from any component. Each <see cref="T:ShiftSoftware.ShiftEntity.Model.Dtos.ShiftFileDTO"/> that resolves
+            to an image (by <c>ContentType</c> or file name) is shown as an image, each one that resolves to a
+            video is played in a video player, and the rest fall back to a download view.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ImageViewer.Files">
+            <summary>
+            Files to display as <see cref="T:ShiftSoftware.ShiftBlazor.Components.UploaderItem"/>s. Used by <see cref="T:ShiftSoftware.ShiftBlazor.Components.FileUploader"/>. When both
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ImageViewer.Files"/> and <see cref="P:ShiftSoftware.ShiftBlazor.Components.ImageViewer.Values"/> are set, <see cref="P:ShiftSoftware.ShiftBlazor.Components.ImageViewer.Files"/> takes precedence.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ImageViewer.StartIndex">
+            <summary>
+            The index of the file shown first. Read once, when the viewer opens; out-of-range values are
+            clamped to the list.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.Pii.PiiRevealRequest">
+            <summary>The one-field reveal call shared by <c>ShiftPiiField</c> and <c>ShiftPiiText</c>.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.Pii.PiiRevealRequest.BuildUrl(ShiftSoftware.ShiftBlazor.Services.SettingManager,System.String,System.String,ShiftSoftware.ShiftBlazor.Interfaces.IRequest,System.String,System.String,System.String)">
+            <summary>
+            Explicit base URL, then the explicit config key, then the owning request's (form or list),
+            then the configured base address.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.Pii.PiiRevealRequest.Result">
+            <summary><c>Value</c> is set only when the reveal succeeded; <c>Forbidden</c> tells a refused grant apart.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.Pii.PiiRevealRequest.Result.#ctor(System.Boolean,System.String,System.Boolean)">
+            <summary><c>Value</c> is set only when the reveal succeeded; <c>Forbidden</c> tells a refused grant apart.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1">
+            <summary>
+            Shows two revisions side by side as two ordinary forms — the entity's real form, twice, each
+            pinned to its own revision. A banner lists the fields that differ.
+            <para>
+            Each pane renders the hosting form's own <see cref="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.ChildContent"/>, so the fields in it must
+            bind through the form they are in (<c>context.Item.Foo</c>) rather than through a variable on
+            the page. A page variable is a single object shared by both panes, and both panes would show
+            whatever it happens to hold.
+            </para>
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.ChildContent">
+            <summary>The form body to render for each revision — the hosting form's own ChildContent.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.Endpoint">
+            <summary>Passed through to each pane so it reads the same API as the hosting form.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.Key">
+            <summary>The record both panes show; they differ only by revision.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.OldRevision">
+            <summary>The older revision (rendered on the left).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.NewRevision">
+            <summary>The newer revision (rendered on the right).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.TypeAuthAction">
+            <summary>Passed through to each pane so read-access gating matches the real form.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.OnPaneLoaded(`0,System.Action{`0})">
+            <summary>
+            A pane hands over the snapshot it fetched. The banner needs both, so it is recomputed as
+            each arrives and stays empty until the second one does.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.ComputeChangedFields(`0,`0)">
+            <summary>Display names of the top-level properties that differ between the two snapshots.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.IsBookkeeping(System.String)">
+            <summary>
+            Fields the framework keeps on every entity rather than fields of this record. LastSaveDate
+            and LastSavedByUserID differ between any two revisions by definition, so listing them says
+            nothing and pushes the fields that did change further down.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.RevisionCompare`1.HandleShortcut(ShiftSoftware.ShiftBlazor.Enums.KeyboardKeys)">
+            <summary>
+            Escape closes the compare (not the list behind it). Other keys are swallowed while this is
+            the top shortcut component.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.RevisionExtensions.IsCurrent(ShiftSoftware.ShiftEntity.Model.Dtos.RevisionDTO)">
+            <summary>
+            Whether this is the open-ended (current) revision.
+            <para>
+            SQL Server marks an open period with 9999-12-31 23:59:59.9999999, but that sentinel does not
+            survive the trip here as an instant: the API stamps it with the <em>server's</em> UTC offset
+            and the client may restamp it with the <em>browser's</em>, so the two machines disagree on
+            what instant it is. Comparing against <see cref="F:System.DateTime.MaxValue"/> is worse than
+            unreliable — converting that constant to a <see cref="T:System.DateTimeOffset"/> throws outright in
+            any timezone behind UTC. The year is the one part every offset leaves intact, and no real
+            revision is dated 9999.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.RevisionExtensions.AsOf(ShiftSoftware.ShiftEntity.Model.Dtos.RevisionDTO)">
+            <summary>
+            The <c>asOf</c> this revision's snapshot is fetched with, or <c>null</c> for the current
+            revision, which is read live. A live read is not the same request as an <c>asOf</c> read of
+            the same row — a temporal query drops includes that reach non-temporal tables — so the
+            distinction has to be kept.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionViewer.ItemUrl">
+            <summary>
+                Absolute URL of the entity record, is used for compare feature.
+                When null, compare is hidden.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionViewer.OnCompareRequested">
+            <summary>Raised when the user compares the two selected revisions; the caller renders the compare view.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.RevisionViewer.OnOpenInNewTabRequested">
+            <summary>
+                Raised when the user opens one revision in its own browser tab; the caller owns the URL.
+                When unset, the per-row button is hidden.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.ViewRevision">
+            <summary>A single revision the user picked to view; AsOf is null for the live record.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ViewRevision.#ctor(System.Nullable{System.DateTimeOffset})">
+            <summary>A single revision the user picked to view; AsOf is null for the live record.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Components.CompareRevisions">
+            <summary>The two revisions to compare, ordered oldest-first (Old then New).</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.CompareRevisions.#ctor(ShiftSoftware.ShiftEntity.Model.Dtos.RevisionDTO,ShiftSoftware.ShiftEntity.Model.Dtos.RevisionDTO)">
+            <summary>The two revisions to compare, ordered oldest-first (Old then New).</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.IShiftForm.MarkAsChanged">
+            <summary>
+                Marks the form as changed, so the hosting <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftList`1"/> reloads when the
+                form closes. See <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.MarkAsChanged"/> for details.
+            </summary>
+            <remarks>
+                Exposed on the interface so components nested inside the form — which receive it
+                through the <c>ShiftForm</c> cascading value and do not know the form's DTO type —
+                can report their own out-of-band changes:
+                <code>
+                [CascadingParameter(Name = "ShiftForm")] public IShiftForm? ShiftForm { get; set; }
+                // ... after a successful PUT to this component's own endpoint:
+                ShiftForm?.MarkAsChanged();
+                </code>
+            </remarks>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.AsOfQueryKey">
+            <summary>
+                Query-string key that carries a revision timestamp on a form's own URL, so a single
+                revision can be opened — and linked to — in its own browser tab.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.Endpoint">
+            <summary>
+                The URL endpoint that processes the CRUD operations.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.Key">
+            <summary>
+                The item ID, it is also used for the CRUD operations.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.AsOf">
+            <summary>
+                Loads the record as it stood at this point in time instead of live. Used by the compare
+                view to put one revision in each pane, and by the <c>?asOf=</c> link that opens a single
+                revision in its own tab.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.KeyChanged">
+            <summary>
+                An event triggered when the state of Key has changed.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ShowPrint">
+            <summary>
+                Specifies whether to render the Print button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.HideDelete">
+            <summary>
+                Specifies whether to render the Delete button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.HideEdit">
+            <summary>
+                Specifies whether to render the Edit button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.HideRevisions">
+            <summary>
+                Specifies whether to render the View Revisions button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.DisablePrint">
+            <summary>
+                Specifies whether to disable Print button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.DisableDelete">
+            <summary>
+                Specifies whether to disable Delete button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.DisableEdit">
+            <summary>
+                Specifies whether to disable Edit button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.DisableRevisions">
+            <summary>
+                Specifies whether to disable View Revisions button or not.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OnBeforeRequest">
+            <summary>
+                An event triggered after getting a response from API.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.AttentionSignals">
+            <summary>
+            Attention signals for this entity (active + cleared). When active signals exist,
+            the form renders an attention banner and a bell icon in the toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionOnOpen">
+            <summary>
+            When true, the form invokes <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OnAttentionCleared"/> on first load
+            to clear active attention signals automatically.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OnAttentionCleared">
+            <summary>
+            Callback invoked when attention is cleared (either via ClearAttentionOnOpen
+            or the explicit Acknowledge button on the banner).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ListenForAttentionUpdates">
+            <summary>
+            When <c>true</c>, the form connects to the framework's attention hub and refreshes its
+            attention banner when a signal is raised on <em>this record</em> (matched by hashed ID) —
+            from any session, background job, or trigger. Only the attention banner is refreshed; the
+            form's editable fields are left untouched so an in-progress edit is never clobbered.
+            Default <c>false</c>; independent of <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ShowAttentionToast"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ShowAttentionToast">
+            <summary>
+            When <c>true</c>, a passive snackbar is shown when a signal is raised on this record — no
+            automatic refresh. Independent of <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ListenForAttentionUpdates"/>. Default <c>false</c>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ReportViewingPresence">
+            <summary>
+            When <c>true</c>, the form reports viewing presence: while an existing record is shown,
+            the form tells the server "this record's form is open right now" through the attention
+            hub (<see cref="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.StartViewingAsync(System.String,System.String,System.String,System.String)"/>). Server-side evaluators can
+            read that presence to skip raising a signal the viewer would acknowledge right away.
+            The report starts after the record loads, follows the <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.Key"/> when it
+            changes, and stops when the form is disposed. Never reported in create mode — there is
+            no record yet. Best-effort: a failed report never breaks the form. Default <c>false</c>.
+            </summary>
+            <remarks>
+            The report only means "the record's form is open" — nothing more precise. An app that
+            needs presence for one specific part of the screen (for example one tab) should either
+            set <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ViewingPresenceScope"/> and start/stop the report from its own component
+            logic (calling <see cref="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.StartViewingAsync(System.String,System.String,System.String,System.String)"/> when that part is
+            shown and disposing the handle when it is hidden), or update the server's
+            <c>IEntityViewerTracker</c> from its own server-side hubs. In both cases the evaluator
+            side must ask for the same scope the report was made with.
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ViewingPresenceScope">
+            <summary>
+            Optional scope name sent with the viewing presence report. A scope names which part of
+            the record is viewed — the same idea as the attention clear scope. <c>null</c> (the
+            default) means the record as a whole, with no named part. Only used when
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ReportViewingPresence"/> is <c>true</c>. The report still starts and stops
+            with the form itself; setting a scope here does not make it follow any inner part of
+            the screen. An evaluator that checks presence for a scope only finds reports made with
+            that exact scope.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1._entitySupportsAttention">
+            <summary>
+            Whether <typeparamref name="T"/> opts into the attention feature, i.e. implements
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.Dtos.IHasAttentionSignals"/>. Computed once per closed generic type. When false the
+            form never calls <c>GET {key}/attention</c>, so non-opted-in entities cause no request and
+            no 404. Mirrors how <c>ShiftList</c> keys off <c>IHasAttentionSummary</c>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.EffectiveAttentionSignals">
+            <summary>
+            Returns the explicit <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.AttentionSignals"/> parameter if provided, otherwise
+            falls back to internally fetched signals. Explicit parameter wins so consumers can
+            supply their own signal source.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OpenUrlRevision">
+            <summary>
+                Applies a revision requested through this form's own URL (<c>?asOf=</c>), landing in the
+                same state as picking that revision out of the revisions dialog.
+                <para>
+                Deliberately runs after the live record has been fetched and cached, so the extra read is
+                what buys <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.CloseRevision"/> a live record to restore — exactly as it has
+                everywhere else. Only a form that <em>is</em> the page honours the query: a dialog opened
+                on top of a deep-linked form must not inherit the page's revision.
+                </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.FormatAsOf(System.DateTimeOffset)">
+            <summary>
+                Writes a revision timestamp for a URL. <c>DateTimeOffset.ToString("O")</c> always emits a
+                numeric offset — <c>+00:00</c> even in UTC — and a raw '+' in a query string decodes back
+                as a space, which is not a parseable timestamp. Going through
+                <see cref="P:System.DateTimeOffset.UtcDateTime"/> emits the 'Z' form instead, which needs no
+                escaping and survives the round trip intact.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.UpdateViewingPresenceAsync">
+            <summary>
+            Keeps the viewing presence report in line with what the form shows. Starts the report
+            when an existing record is shown, restarts it when the <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.Key"/> changes, and
+            stops it when the form no longer shows a record (create mode). Does nothing when
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ReportViewingPresence"/> is off. Best-effort: a failed report never breaks
+            the form — the server then treats the record as not viewed and raises signals as normal.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.StopViewingPresenceAsync">
+            <summary>Stops the active viewing presence report, when there is one. Best-effort.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.SubscribeToAttentionUpdatesAsync">
+            <summary>
+            On first render, subscribes to the attention hub for this form's entity type when either
+            real-time switch is set. A failed connection is swallowed — real-time is a progressive
+            enhancement and must never break the form.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.AttentionEntityType">
+            <summary>
+            The entity-type string used for the attention hub group. The hub names its groups after
+            the entity name, and the form already carries that name in <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.Endpoint"/>
+            (e.g. <c>"Invoice"</c>). Only the first path segment is used, so any extra route parts
+            after the entity name are ignored. The subscription and the local echo both read this
+            property, so they always use the same value. When there is no Endpoint, there is
+            nothing to watch and nothing to echo.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ResolveAttentionBaseAddress">
+            <summary>
+            The API base address used both for the attention hub subscription and for the origin
+            header on mutations: explicit <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.BaseUrl"/>, else the <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.BaseUrlKey"/>
+            external address, else the app's configured base.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.AddAttentionOriginHeader(System.Net.Http.HttpRequestMessage)">
+            <summary>
+            Stamps this window's attention hub connection id onto a mutating request (save / delete /
+            clear) via <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.OriginHeader"/>, so the server excludes this window
+            from the real-time hint the change produces — the window already reflects its own change.
+            No-op when this window holds no hub connection: then it isn't subscribed either, so no echo
+            can reach it. All lists/forms in the window share one connection per API base, so excluding
+            this id suppresses the echo for the whole window, not just this form.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OnAttentionRaised(ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload)">
+            <summary>
+            Handles a real-time attention event. The form is open on a single record, so it reacts
+            only when the event's (hashed) entity id matches this form's <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.Key"/>. Refreshing
+            re-fetches the attention signals only — the editable fields are left untouched so an
+            in-progress edit is never lost.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.LoadAttentionSignalsInternal(System.Boolean)">
+            <summary>
+            Fetches attention signals from <c>GET {ItemUrl}/attention</c> and stores them in
+            <c>_internalAttentionSignals</c>. Skipped when the entity key hasn't changed since
+            the last load, unless <paramref name="forceReload"/> is <c>true</c>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionInternal(System.Boolean,ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter)">
+            <summary>
+            Posts to <c>POST {ItemUrl}/attention/clear</c> to clear all active signals and sets
+            <see cref="F:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.MadeChanges"/> so the list refreshes when the form closes.
+            <para>
+            When <paramref name="reloadAfter"/> is <c>true</c> (the explicit Acknowledge button) the
+            signals are re-fetched so the banner reflects the cleared state immediately — the user
+            deliberately dismissed it. For the auto-clear-on-open path it is <c>false</c>: the
+            already-loaded snapshot is left in place so the banner stays visible for this session
+            (the persisted signal is still cleared, so the next open shows nothing). Re-fetching
+            there would empty the banner instantly and the user would never see what was flagged.
+            </para>
+            <para>
+            The clear updates the entity row server-side, advancing its audit stamp — and
+            <c>LastSaveDate</c> doubles as the optimistic-concurrency version checked on update.
+            The endpoint returns the post-clear stamp; it is patched onto the loaded DTO (and the
+            cancel-restore snapshot) so a subsequent edit + save doesn't trip a version conflict
+            with the pre-clear stamp.
+            </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.PublishLocalClearedEchoAsync">
+            <summary>
+            Publishes a local <see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimeKind.Cleared"/> echo after a successful
+            server-side clear. The clear request carried the origin header, so the server does not
+            broadcast the hint back to this window. Without the echo, another component in this
+            window that shows combined attention state (e.g. a navigation count badge) would never
+            learn about the clear. The form's own subscription is excluded from the echo. The form
+            keeps the cleared snapshot on screen on purpose (see <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionInternal(System.Boolean,ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter)"/>),
+            and its own echo would trigger a re-fetch that removes that snapshot. Like the real-time
+            hint itself, this is best-effort: a failed publish must never break the clear flow. That
+            is also why the caller does not await this method.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.PatchConcurrencyStampFromClearResponse(System.Net.Http.HttpResponseMessage)">
+            <summary>
+            Applies the post-clear <c>LastSaveDate</c> from a clear response onto the loaded DTO and
+            onto the cancel-restore snapshot (<see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OriginalValue"/>), keeping the form's
+            optimistic-concurrency version current. Only <c>LastSaveDate</c> is touched — any
+            in-progress edits on other fields are preserved (a manual acknowledge can happen in
+            edit mode).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.HandleAttentionAcknowledge">
+            <summary>
+            Called when the user clicks Acknowledge on the attention banner. Delegates to
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OnAttentionCleared"/> if bound, otherwise calls <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionInternal(System.Boolean,ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter)"/>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttention(System.String[])">
+            <summary>
+            Clears active attention signals in the given <paramref name="scopes"/> on demand — for
+            callers that gate clearing on their own logic (e.g. only once a Chat tab is shown) instead
+            of the form-open trigger (<see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionOnOpen"/>). With no scopes, clears every
+            active signal. No-op when nothing active matches.
+            </summary>
+            <remarks>
+            Unlike the banner's acknowledge-all / on-open paths, the on-demand clear methods always use
+            the framework clear endpoint; the parameterless <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OnAttentionCleared"/> override
+            can't express a scope or single signal and so does not intercept them.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionSignal(ShiftSoftware.ShiftEntity.Core.Attention.StoredAttentionSignal)">
+            <summary>
+            Clears a single active signal by its dedup key — wired to the banner's per-signal dismiss.
+            No-op when that signal isn't currently active.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.ClearAttentionMatchingAsync(ShiftSoftware.ShiftEntity.Core.Attention.AttentionClearFilter)">
+            <summary>
+            Shared path for the on-demand clear methods: skips the round-trip when no active signal
+            matches, otherwise posts the scoped / per-signal clear and refreshes the banner.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OpenAttentionHistory">
+            <summary>
+            Opens the <see cref="T:ShiftSoftware.ShiftBlazor.Components.AttentionHistoryDialog"/> showing the timeline of all signals
+            (active + cleared) for the current entity.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OpenRevisionInNewTab(ShiftSoftware.ShiftEntity.Model.Dtos.RevisionDTO)">
+            <summary>
+                Opens one revision of this record in its own browser tab, as a form URL carrying
+                <c>?asOf=</c> — which is what makes two revisions comparable side by side in two tabs.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftEntityForm`1.OpenCompare(ShiftSoftware.ShiftBlazor.Components.CompareRevisions)">
+            <summary>Opens the side-by-side compare on top of the revisions list, using this form's own fields.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.Mode">
+            <summary>
+                The current Mode of the form.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.ModeChanged">
+            <summary>
+                An event triggered when the state of the Mode paramater has changed.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.Value">
+            <summary>
+                The current item being view/edited, this will be fetched from the API endpoint that is provided in the Action
+                paramater.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.ValueChanged">
+            <summary>
+                An event triggered when the state of Value has changed.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.Title">
+            <summary>
+                The title to render on the form header.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.IconSvg">
+            <summary>
+                The icon displayed before the Form Title, in a string in SVG format.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.Validator">
+            <summary>
+                Model Validator object.
+                If Validator is not set, reflection will be used to find the model validator.
+                Otherwise if it is set, reflection will be disabled and DataAnnotationsValidator will also be disabled.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.HeaderTemplate">
+            <summary>
+                Used to add custom elements to the header.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.FooterTemplate">
+            <summary>
+                Used to add custom elements to the footer.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.ToolbarStartTemplate">
+            <summary>
+                Used to add custom elements to the start of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.ToolbarEndTemplate">
+            <summary>
+                Used to add custom elements to the end of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.ToolbarCenterTemplate">
+            <summary>
+                Used to add custom elements to the center of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.ToolbarControlsTemplate">
+            <summary>
+                Used to add custom elements to the controls section of the header toolbar.
+                This section is only visible when the form is opened in a dialog.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.FooterToolbarStartTemplate">
+            <summary>
+                Used to add custom elements to the start of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.FooterToolbarEndTemplate">
+            <summary>
+                Used to add custom elements to the end of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.FooterToolbarCenterTemplate">
+            <summary>
+                Used to add custom elements to the center of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.DisableHeaderToolbar">
+            <summary>
+                If true, the toolbar in the header will not be rendered
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.DisableFooterToolbar">
+            <summary>
+                If true, the toolbar in the footer will not be rendered
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.Embedded">
+            <summary>
+            When true, renders ChildContent read-only for a supplied Value without taking over the
+            page: no forced Create mode, no shortcut registration, no autofocus. Used by the compare view.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.MadeChanges">
+            <summary>
+                Whether anything about this form's record changed while it was open. Decides what the
+                form hands back when it closes: the <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.Value"/> when set, <c>null</c> otherwise
+                — and <c>null</c> makes <see cref="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.Close(MudBlazor.IMudDialogInstance,System.Object)"/> cancel the dialog, which
+                is what tells <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.OpenDialog(System.Type,System.Object,ShiftSoftware.ShiftBlazor.Enums.ModalOpenMode,System.Collections.Generic.Dictionary{System.String,System.Object})"/> not to reload the grid.
+                <para>
+                Set internally by the paths that change the record (save, delete, clear attention) and
+                publicly by <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.MarkAsChanged"/>. Only ever set to <c>true</c> — see that method
+                for why it is a one-way latch.
+                </para>
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.MarkAsChanged">
+            <summary>
+                Marks the form as changed, so the hosting <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftList`1"/> reloads when the
+                form closes.
+            </summary>
+            <remarks>
+                <para>
+                For edits made outside the form's own save — side panels or embedded components that
+                PUT their own endpoints — where the form's entity itself was never submitted. Without
+                this, such a form closes as a cancel and the list keeps showing the stale row.
+                </para>
+                <para>
+                Saving, deleting and clearing attention already mark the form; calling this on top of
+                them is harmless. Safe to call any number of times, and at any point while the form is
+                open — only the state at close time matters. A form that never calls it behaves exactly
+                as before.
+                </para>
+                <para>
+                Deliberately one-way: there is no matching "unmark". Clearing the flag would silently
+                throw away the list refresh owed by a real save that had already set it.
+                </para>
+                <example>
+                <code>
+                // In a form deriving from ShiftForm&lt;TPage, TDTO&gt;, after a side panel completed
+                // a task against its own endpoint:
+                private void OnFollowUpTaskCompleted() => MarkAsChanged();
+                </code>
+                </example>
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DisableConfirm">
+            <summary>
+            By default a dialog asks the user to confirm the action before it runs.
+            Set this to true to run the action straight away, without a confirmation dialog.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DisableConfirmByTypingCount">
+            <summary>
+            By default the confirmation dialog asks the user to type the number of selected items in English
+            words (for example "three" for 3 items) and keeps the confirm button disabled until it matches.
+            Set this to true to show the dialog with only the confirm and cancel buttons.
+            Has no effect when <see cref="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DisableConfirm"/> is true.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.ComponentType">
+            <summary>
+            The type of the component to be opened on click.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.OnDefaultDialogOpen">
+            <summary>
+            Executes before the default confirmation dialog is shown.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.OnClickGetItems">
+            <summary>
+            A replacement for OnClick that has a SelectState object as an argument.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.Endpoint">
+            <summary>
+            The URL endpoint path that the SelectState will be sent to on button click.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogTitle">
+            <summary>
+            The confirmation dialog title.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogTextTemplate">
+            <summary>
+            The confirmation dialog text, uses string template with a Select Items Count parameter,
+            will be ignored if DialogBodyTemplate has value.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogIcon">
+            <summary>
+            The confirmation dialog icon.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogColor">
+            <summary>
+            The confirmation dialog color.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogConfirmText">
+            <summary>
+            The confirmation dialog Confirm button text.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogCancelText">
+            <summary>
+            The confirmation dialog Cancel button text.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogWidth">
+            <summary>
+            The confirmation dialog size.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DialogBodyTemplate">
+            <summary>
+            The confirmation dialog body template, this will replace the DialogTextTemplate.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.TaskSuccessMessage">
+            <summary>
+            Will display message as a snackbar when task is finished successfully.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.TaskFailMessage">
+            <summary>
+            Will display message as a snackbar when task has failed.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.SelectState`1.Toggle(`0)">
+            <summary>Toggles the item: removes it when present, adds it otherwise. Returns true when the item ended up selected.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.SelectState`1.ClearItems">
+            <summary>Clears only the selected items (keeps the current Filter), e.g. when toggling select-all.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ParentReadOnly">
+            <summary>
+            To check whether this list is currently embeded inside a form component.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Values">
+            <summary>
+            The current fetched items, this will be fetched from the OData API endpoint that is provided in the Action paramater.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ValuesChanged">
+            <summary>
+            An event triggered when the state of Values has changed.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EntitySet">
+            <summary>
+            The OData EntitySet Name.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.BaseUrl">
+            <summary>
+            The OData api endpoint.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.BaseUrlKey">
+            <summary>
+            The OData api endpoint config key.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ComponentType">
+            <summary>
+            The type of the component to be opened as a dialog when clicking on Add or the Action button.
+            If empty, 'Add' and 'Action button' column will be hidden.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.AddDialogParameters">
+            <summary>
+            To pass additional parameters to the 'ShiftFormContainer' component.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EnableSelection">
+            <summary>
+            Enable row selection.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.GetAttentionSeverity">
+            <summary>
+            Optional function to extract the attention severity from a list item.
+            When set, rows with active attention are tinted by severity.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ListenForAttentionUpdates">
+            <summary>
+            When <c>true</c>, the list connects to the framework's attention hub and calls
+            <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Reload"/> whenever a signal is raised on this list's entity type — from any
+            session, background job, service-bus consumer, or timer trigger. <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Reload"/>
+            preserves scroll position, active filters, and sort, so the grid does not jump.
+            Default <c>false</c>; independent of <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ShowAttentionToast"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ShowAttentionToast">
+            <summary>
+            When <c>true</c>, a passive snackbar is shown when a signal is raised on this list's
+            entity type — no automatic reload. Use where a silent reload would be jarring, or as a
+            visible confirmation alongside <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ListenForAttentionUpdates"/>. Default <c>false</c>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EnableVirtualization">
+            <summary>
+            Virtualize the rendering of the current page's rows. Paging is unaffected:
+            data is still fetched and paged as usual, and the pager stays visible.
+            'Height' paramater should have a valid value when this is enabled.
+            Independent of this flag, virtualization turns on automatically at page sizes of
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.AutoVirtualizeAt"/> or more — see there.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.AutoVirtualizeAt">
+            <summary>
+            Page size at (or above) which the list virtualizes automatically, even when
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EnableVirtualization"/> is not set. Rendering hundreds of full rows freezes the
+            single-threaded WASM UI on every data load and lags every layout change, so large pages are
+            unusable without virtualization. Small pages keep their natural height. Defaults to 50;
+            set to 0 (or negative) to disable auto-virtualization.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ShouldVirtualize">
+            <summary>
+            Whether the grid actually virtualizes this render: the explicit flag, or a large page size.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Height">
+            <summary>
+            Sets the css height property for the Datagrid.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EffectiveHeight">
+            <summary>
+            The height actually passed to the grid: the Height parameter when set; otherwise a viewport
+            fallback when virtualizing (MudBlazor's Virtualize needs a fixed height to know its viewport).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.VirtualizeItemSize">
+            <summary>
+            Estimated row height (px) used by virtualization to size its viewport. MudBlazor's default
+            assumes 50px rows; a Dense grid renders ~36px rows, and an over-estimate causes blank
+            stretches while scrolling fast. When unset (0), picked from Dense. Tune per list if rows
+            have custom heights.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableFind">
+            <summary>
+            Hides the toolbar's find box (Alt+F). The box narrows the rows already loaded on the current
+            page and exists because the browser's own find-in-page cannot see rows that virtualization
+            keeps out of the DOM — see <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ShouldVirtualize"/>. It is not a filter: it never
+            reaches the server, never touches <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ODataFilters"/> or the filter panel, and is
+            forgotten as soon as it is cleared.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Title">
+            <summary>
+            The title used for the form and the browser tab title.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.NavColor">
+            <summary>
+            The css value used for the toolbar's 'background-color'.
+            Only RGB and Hex values work with 'NavIconFlatColor'.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.NavIconFlatColor">
+            <summary>
+            When true, the toolbar's text color will be in white or black, depending on the contrast of the background.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.IconSvg">
+            <summary>
+            The icon displayed before the Form Title. (SVG string)
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ToolbarStartTemplate">
+            <summary>
+            Used to add custom elements to the start of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ToolbarEndTemplate">
+            <summary>
+            Used to add custom elements to the end of the header toolbar.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.HeaderTemplate">
+            <summary>
+            Used to add custom elements to the header.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ToolbarControlsTemplate">
+            <summary>
+            Used to add custom elements to the controls section of the header toolbar.
+            This section is only visible when the form is opened in a dialog.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableHeaderToolbar">
+            <summary>
+            When true, the header toolbar will not be rendered.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableActionColumn">
+            <summary>
+            When true, the Action Column will not be rendered.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableDeleteFilter">
+            <summary>
+            When true, the Delete Filter will not be rendered.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableColumnChooser">
+            <summary>
+            When true, the Column Chooser will not be rendered.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableGridEditor">
+            <summary>
+            Disables the column editor menu.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableAdd">
+            <summary>
+            When true, the 'Add' button will not be rendered.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Dense">
+            <summary>
+            When true, the form is more compact and smaller.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.OnRowClick">
+            <summary>
+            Fires when a row is clicked, sends <c>DataGridRowClickEventArgs&lt;T&gt;</c> as argument.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.OnFormClosed">
+            <summary>
+            Fires when form is closed, sends the form data when form is saved and null if cancelled.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.OnLoad">
+            <summary>
+            Fires when DataGrid is loaded.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ShowIDColumn">
+            <summary>
+            Whether to render or not render 'Entity ID' column
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.PageSize">
+            <summary>
+            The number of items to be displayed per page.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EnableExport">
+            <summary>
+            Enable and show Export button.
+            Warning: The export button is still invisible if the user does not have export acess <see cref="F:ShiftSoftware.ShiftEntity.Core.GeneralActionTree.DataGridExport"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableStickyHeader">
+            <summary>
+            Disable sticky header, works only with Height and EnableVirtualization.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisablePagination">
+            <summary>
+            When true, the pagination will not be rendered.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableSorting">
+            <summary>
+            Disable column sorting.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableMultiSorting">
+            <summary>
+            Disables a feature where you can select multiple columns to sort. (Ctrl + Click)
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableFilters">
+            <summary>
+            Disable column filtering.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ActionsTemplate">
+            <summary>
+            Used to override any element in the Action column.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Outlined">
+            <summary>
+            Give the form window an outline and disable elevation.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.SelectOnRowClick">
+            <summary>
+            When true, row-click also toggles the checkbox state
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DisableIdFilter">
+            <summary>
+            By default the filter panel gets an ID filter for free, so every list can look a row up by
+            its key without the programmer declaring one. Set to <c>true</c> to leave it out. A list that
+            declares its own filter on <c>ID</c> keeps that one — the automatic filter steps aside.
+            Has no effect when <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EnableFilterPanel"/> is false.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.CellNowrap">
+            <summary>
+            When true (default), long cell text is kept on a single line and clipped with an ellipsis (…)
+            instead of wrapping to multiple lines. Set to false to let cells wrap. Can be overridden per
+            column via the column's own CellNowrap. (The full text is always available via the cell's
+            native hover tooltip, independent of this setting.)
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.EffectiveValues">
+            <summary>
+            Rows the grid should show in Values mode: the list itself, or the subset matching the find
+            box. MudBlazor pages <c>Items</c> on its own, so handing it a narrowed list is all it takes.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.FindTotalCount">
+            <summary>How many rows the find box had to choose from: the rows currently loaded.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.FindUnsearchedCount">
+            <summary>
+            Rows find could not look at, because the server only sent this page. Zero in Values mode —
+            there the grid holds the whole set and pages it itself, so find already covered everything.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.IsFindIncomplete">
+            <summary>
+            Whether find gave an answer that only covers part of the data. This is the dangerous state:
+            a match count that looks like a result while most of the table went unread, so a user
+            concludes a record does not exist when it is two pages away. When it is false — a page that
+            holds the whole set — saying nothing is right, and warning anyway would only teach people to
+            ignore the warning.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.FilterPanelHint">
+            <summary>
+            Where to go when find isn't enough — appended to each scope message. Left off when this list
+            has no filter panel, rather than pointing at something the user cannot open.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.FindMatchLabel">
+            <summary>
+            The match count, worded rather than given as "n of m". The denominator in "1 of 100" is the
+            page size, which tells the reader nothing and invites them to read the numerator as the
+            whole answer. How much was left unread is said separately, by the scope warning.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.SetFindText(System.String)">
+            <summary>
+            Drives the find box from code, exactly as typing into it would: narrows the rows on screen
+            to the matches, sends nothing to the server. <c>null</c> or empty clears it.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.AddDefaultIdFilter">
+            <summary>
+            Gives the filter panel an ID filter unless the list opted out or declared its own. Filters
+            are otherwise only ever declared by hand, which is why so many lists ended up with no way to
+            look a row up by its key.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.DropDefaultIdFilterIfRedundant">
+            <summary>
+            Filters declared by the host app register as children, so they only exist once the grid has
+            rendered. By then a list that declares its own filter on ID has two — drop ours.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.SubscribeToAttentionUpdatesAsync">
+            <summary>
+            On first render, subscribes to the attention hub for this list's entity type when either
+            real-time switch is set. A failed connection is swallowed — real-time is a progressive
+            enhancement and must never break the list.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ViewAddItem(System.Object)">
+            <summary>
+            Opens a dialog form to create a new item or edit an existing one.
+            </summary>
+            <param name="key">The unique ID of the item to be edited. If null, the form will be in 'Create' mode.</param>
+            <returns>The data of the created or edited item after the dialog is closed. Returns null if the form is not saved.</returns>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.OpenDialog(System.Type,System.Object,ShiftSoftware.ShiftBlazor.Enums.ModalOpenMode,System.Collections.Generic.Dictionary{System.String,System.Object})">
+            <summary>
+            Opens a dialog window.
+            </summary>
+            <param name="ComponentType">The type of component to be opened.</param>
+            <param name="key">The unique ID of the item to be opened.</param>
+            <param name="openMode">Specifies how the dialog window opens.</param>
+            <param name="parameters">The parameters to be passed to the component.</param>
+            <returns>A DialogResult object representing the outcome of the dialog.</returns>
+            <remarks>
+            The grid reloads when the dialog closes with data, i.e. when the form marked itself changed
+            (see <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftFormBasic`1.MarkAsChanged"/>); a cancelled dialog leaves it alone.
+            <para>
+            <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.OnFormClosed"/> is deliberately NOT invoked here. It reports on this list's own
+            item form and is raised by <see cref="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ViewAddItem(System.Object)"/>, which always opens
+            <c>ComponentType</c>. This method opens an arbitrary component — button and foreign columns
+            use it to open a <em>different</em> entity's form — so raising the event here would hand
+            handlers a DTO of an unrelated type. The reload above still happens either way.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.SetSortAsync(System.String,MudBlazor.SortDirection)">
+            <summary>
+            Asynchronously sets the sorting configuration for the data grid.
+            </summary>
+            <param name="field">The field by which the data should be sorted.</param>
+            <param name="sortDirection">The direction of sorting (ascending or descending).</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.SetSort(System.String,MudBlazor.SortDirection)">
+            <summary>
+            Sets the sorting configuration for the data grid.
+            </summary>
+            <param name="field">The field by which the data should be sorted.</param>
+            <param name="sortDirection">The direction of sorting (ascending or descending).</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.AddFilter(System.Guid,System.String,ShiftSoftware.ShiftBlazor.Enums.ODataOperator,System.Object)">
+            <summary>
+            Adds a filter to the data grid.
+            </summary>
+            <param name="id">Unique identifier for this filter, used to update or remove it later.</param>
+            <param name="field">The field to apply the filter on.</param>
+            <param name="op">The comparison operator for the filter (e.g., Equal, GreaterThan).</param>
+            <param name="value">The value to compare against for the filter.</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.FilterDeleted(System.Nullable{System.Boolean})">
+            <summary>
+            
+            </summary>
+            <param name="delete">
+            true: only get deleted items.
+            false: only get active items.
+            null: get all.
+            </param>
+            <returns></returns>
+            <exception cref="T:System.NotImplementedException"></exception>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.GetExportValueMember(System.Type)">
+            <summary>
+            The member a column of this type exports, declared once on the type with
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.ExportValueMemberAttribute"/> (or on the element type of a collection).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ExportTitleRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>[^a-zA-Z]</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match any character other than an ASCII letter.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.CleanExportUrlRegex">
+            <remarks>
+            Pattern:<br/>
+            <code>\$skip=[0-9]+&amp;?|\$top=[0-9]+&amp;?</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match '$'.<br/>
+            ○ Match with 2 alternative expressions, atomically.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "skip=".<br/>
+                    ○ Match a character in the set [0-9] atomically at least once.<br/>
+                    ○ Match '&amp;' atomically, optionally.<br/>
+                ○ Match a sequence of expressions.<br/>
+                    ○ Match the string "top=".<br/>
+                    ○ Match a character in the set [0-9] atomically at least once.<br/>
+                    ○ Match '&amp;' atomically, optionally.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.Reload">
+            <summary>
+            Reloads the grid data.
+            </summary>
+            <remarks>
+            The two branches both reload — they differ in how. <see cref="F:ShiftSoftware.ShiftBlazor.Components.ShiftList`1.ReloadBlockTokenSource"/> is
+            non-null only during the short window in <c>ServerReload</c> where the very first load is
+            held back while filters and sorts register themselves (see <c>ActiveOperations</c>). Inside
+            that window a load is already in flight and has not sent its request yet, so cancelling the
+            block releases it immediately with the now-registered operations applied — reloading by
+            unblocking rather than by queueing a second, redundant request.
+            <para>
+            Outside that window the field is null, so the condition is false and the else branch
+            debounces a real reload. That is the steady-state path: after the first load has completed,
+            this method always reloads.
+            </para>
+            </remarks>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedInput.Value">
+            <summary>
+            The value of this input element.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedInput.Label">
+            <summary>
+            If string has value the label text will be displayed in the input, and scaled down at the top if the input has value.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedInput.For">
+            <summary>
+            Specify an expression which returns the model's field for which validation messages should be displayed.
+            If value is null, validation will be skipped for this field.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedInput.LanguageLayout">
+            <summary>
+            How the languages are laid out. Defaults to <see cref="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Grid"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedTextField.Value">
+            <summary>
+            The value of this input element.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedTextField.Label">
+            <summary>
+            If string has value the label text will be displayed in the input, and scaled down at the top if the input has value.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedTextField.For">
+            <summary>
+            Specify an expression which returns the model's field for which validation messages should be displayed.
+            If value is null, validation will be skipped for this field.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedTextField.OnlyValidateIfDirty">
+            <summary>
+            The validation is only triggered if the user has changed the input value at least once. By default, it is true
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.LocalizedTextField.LanguageLayout">
+            <summary>
+            How the languages are laid out. Defaults to <see cref="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Grid"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.PopupMessage.TypeToConfirm">
+            <summary>
+            When set, the dialog shows a text field under the message and the confirm button stays disabled until
+            the user types this text, for example "three". Letter case, extra spaces and hyphens are ignored, so
+            "Twenty One" matches "twenty-one".
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.PopupMessage.TypeToConfirmText">
+            <summary>
+            The instruction above the <see cref="P:ShiftSoftware.ShiftBlazor.Components.PopupMessage.TypeToConfirm"/> field, with {0} where the text to type goes.
+            Defaults to: Type "{0}" below to confirm.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiText.Field">
+            <summary>The protected wrapper. Only its <c>Display</c> is shown until reveal.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiText.Endpoint">
+            <summary>The entity endpoint that owns the record, e.g. "Contact".</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiText.Member">
+            <summary>The view DTO member path the reveal endpoint reads, e.g. "Phone" or "Phones[child-id].Number".</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiText.Label">
+            <summary>Names the field in the reveal button's label ("Reveal Phone"); just "Reveal" when unset.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.PropertyColumnExtended`2.CellNowrap">
+            <summary>
+            Keep this column's text on a single line and clip overflow with an ellipsis (…).
+            When null (default) the owning ShiftList's CellNowrap value is used. Set to false to let this column wrap.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDialog.Content">
+            <summary>The chips to display, pre-rendered by ShiftChipDisplay.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDisplay`1.Items">
+            <summary>The items to render as chips. Renders nothing when null or empty.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDisplay`1.ChipTemplate">
+            <summary>Template for a single chip; receives one item. Used both inline and in the overflow popup.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDisplay`1.MaxVisible">
+            <summary>
+            How many chips to render before the rest collapse into the "+N" chip. Defaults to 3.
+            0 (or negative) switches to count-only mode: no inline chips, just a single chip showing the
+            total that opens the popup — the right choice when most rows exceed any inline threshold,
+            so the popup click is needed anyway.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDisplay`1.CountModeIcon">
+            <summary>Optional icon for the count chip in count-only mode (MaxVisible = 0).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDisplay`1.Size">
+            <summary>Size of the trailing "+N" chip. Defaults to <see cref="F:MudBlazor.Size.Small"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftChipDisplay`1.Title">
+            <summary>Optional title for the popup shown when the "+N" chip is clicked.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiColumn`1.AllowReveal">
+            <summary>Show the reveal button (still subject to the PII permission and the member's <c>Revealable</c>). Defaults to true.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiColumn`1.RevealEndpoint">
+            <summary>The endpoint that owns the record. Defaults to the list's Endpoint and EntitySet.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftPiiColumn`1.RevealMember">
+            <summary>The view DTO member path to reveal. Defaults to the bound wrapper's path, e.g. "Phone".</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagColumn`1.Size">
+            <summary>Chip size. Defaults to <see cref="F:MudBlazor.Size.Small"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagColumn`1.CellMaxWidth">
+            <summary>
+            Maximum width the tags cell may grow to. Any valid CSS length. Defaults to "320px".
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagColumn`1.MaxVisible">
+            <summary>
+            How many tag chips to render before the rest collapse into a "+N" overflow chip. Defaults to 3.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagDisplay.Tags">
+            <summary>Tags to render. Renders nothing when null or empty.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagDisplay.Size">
+            <summary>Chip size. Defaults to <see cref="F:MudBlazor.Size.Small"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.Label">
+            <summary>Filter label. Default <c>"Tags"</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.EntitySet">
+            <summary>OData entity set the tag autocomplete reads from. When unset, falls back to
+            <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.EntitySet"/> (default <c>"tags"</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.Endpoint">
+            <summary>Override the tag autocomplete endpoint path (rare). When unset, falls back to
+            <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.Endpoint"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.BaseUrl">
+            <summary>Absolute base URL for the tag API (overrides SettingManager). When unset, falls back
+            to <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.BaseUrl"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.BaseUrlKey">
+            <summary>Lookup key for resolving the tag API base URL from settings. When unset, falls back
+            to <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.BaseUrlKey"/> (set once via <c>AddShiftBlazorTagging</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.CollectionField">
+            <summary>The taggable entity's tags navigation name. Default <c>"Tags"</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.Immediate">
+            <summary>Reload the list as soon as the selection changes (vs. on the panel's Filter button).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagFilter.Order">
+            <summary>Order of this filter within the panel.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagForm.TagName">
+            <summary>
+            Pre-fills the tag name when the form is opened to create a new tag — e.g. from
+            <c>ShiftTagPicker</c>'s QuickAdd "+" button, which passes the text the user typed.
+            Ignored when editing an existing tag (the loaded entity wins).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.Value">
+            <summary>The bound tag list (usually a DTO's <c>Tags</c> property).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.Label">
+            <summary>Input label. Default <c>"Tags"</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.EntitySet">
+            <summary>OData entity set name for tags. When unset, falls back to
+            <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.EntitySet"/> (default <c>"tags"</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.Endpoint">
+            <summary>Override the OData endpoint path (rare). When unset, falls back to
+            <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.Endpoint"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.BaseUrl">
+            <summary>Absolute base URL for the tagging API (overrides SettingManager). When unset,
+            falls back to <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.BaseUrl"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.BaseUrlKey">
+            <summary>Lookup key for resolving the API base URL from settings. When unset, falls back to
+            <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.BaseUrlKey"/> (set once via <c>AddShiftBlazorTagging</c>).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.ReadOnly">
+            <summary>Render read-only (also honors the form's ParentReadOnly/ParentDisabled).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.QuickAddComponentType">
+            <summary>
+            Form opened by the "+" add button (and by double-clicking a chip to view/edit). Defaults
+            to the framework's built-in <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftTagForm"/> component. Set to a custom component
+            to use your own tag form, or to <c>null</c> to hide the add button. Declared as a
+            strongly-typed parameter (not forwarded via the attribute splat) because a <see cref="T:System.Type"/>
+            cannot round-trip through <see cref="!:CaptureUnmatchedValues"/> without an invalid-cast.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.QuickAddParameterName">
+            <summary>
+            Name of the parameter on <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.QuickAddComponentType"/> that receives the typed text
+            when adding a new tag. Defaults to <see cref="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagForm.TagName"/>. Set to match your
+            custom form's name-prefill parameter.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker.AdditionalAttributes">
+            <summary>
+            Any other <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftAutocomplete`1"/> parameter (Variant, Placeholder,
+            MaxItems, Dense, Clearable, Class, Style, Margin, …) — forwarded to the inner autocomplete.
+            Note: strongly-typed parameters like <see cref="T:System.Type"/> (e.g. another component type) must
+            be added as dedicated parameters, not splatted, to avoid an invalid-cast at render time.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Grid">
+            <summary>One input per language in a responsive grid that wraps onto new rows.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Row">
+            <summary>One input per language on a single row that scrolls sideways when the inputs don't fit.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Stacked">
+            <summary>One full-width input per language, one under the other.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Dropdown">
+            <summary>A single input with a language dropdown beside it.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Tabs">
+            <summary>A single input with a tab per language above it.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Enums.LanguageLayout.Expandable">
+            <summary>The first language's input, with the other languages behind a toggle.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Filters.Builders.FilterBuilder`2.Format">
+            <summary>
+            Format string to format the value, e.g. "yyyy-MM-dd" for DateTime and "C" for decimal
+            Can only be used with DateTime and numeric types
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Filters.IFieldQueryPolicy">
+            <summary>Supplies field-specific query controls without coupling the grid to a feature.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Filters.IQueryColumn">
+            <summary>Lets a column supply its server member path and effective filter operator.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Interfaces.IODataRequestComponent`1.DeserializeODataInBatchesAsync(System.Byte[],System.Threading.CancellationToken)">
+            <summary>
+            Deserializes the OData envelope without blocking the UI thread for the whole payload.
+            WASM is single-threaded: binding a large response in one synchronous chunk freezes rendering
+            and input for the entire parse (seconds at hundreds of rows on the interpreted runtime).
+            Instead, the envelope is tokenized once (structural scan only — cheap), then items are bound
+            in batches of <see cref="F:ShiftSoftware.ShiftBlazor.Interfaces.IODataRequestComponent`1.DeserializeBatchSize"/> with a real macrotask yield (Task.Delay)
+            between batches so the browser can paint and handle input throughout. Total CPU is slightly
+            higher than a single pass; perceived responsiveness is the point.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Interfaces.IShortcutComponent.GetComponent(System.Index)">
+            <summary>Returns the component at <paramref name="index"/>, or <c>null</c> when the registry has no entry there.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient">
+            <summary>
+            Default <see cref="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient"/>. Maintains one <see cref="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection"/>
+            per hub URL, with reference-counted per-entity-type group subscriptions, dispatch to the
+            registered handlers, and the window's active viewing presence reports. Registered scoped by
+            <c>AddShiftBlazor</c> (one connection per WASM app / per Server circuit).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.GetOrCreateEntry(System.String)">
+            <summary>
+            Returns the connection entry for the base address, creating it (and with it the lazy
+            connection) when it does not exist yet. Both subscribing and viewing use this, so the
+            first of either starts the shared connection.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.BuildHubUrl(System.String)">
+            <summary>
+            Resolves the hub URL from the API base address. The hub route
+            (<see cref="F:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtime.DefaultHubRoute"/>) is rooted, so it resolves against the
+            base's authority — e.g. <c>https://host/api</c> + <c>/hubs/attention</c> →
+            <c>https://host/hubs/attention</c>, matching <c>app.MapAttentionHub()</c> at the app root.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry">
+            <summary>One connection plus its per-entity-type handler lists and its active viewing reports.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.StartViewingAsync(System.String,System.String,System.String)">
+            <summary>
+            Adds one viewing report and sends <c>StartViewingEntity</c> to the server. Like
+            <see cref="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.AddAsync(System.String,System.Func{ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload,System.Threading.Tasks.Task})"/>, the first call starts the connection when it is not running
+            yet. Dispose the returned handle to remove the report again.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.DispatchLocalAsync(ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload,System.IAsyncDisposable)">
+            <summary>
+            Delivers a locally-published payload to the handlers, like <see cref="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.DispatchAsync(ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload)"/>
+            does. One difference: the handler that belongs to <paramref name="excludeSubscription"/>
+            is skipped, so a publisher does not receive its own echo. The subscription handle
+            identifies its exact handler reference, and only one occurrence of that reference is
+            removed. This matters because two subscribers could register the same delegate; the
+            other subscriber must still receive the echo.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.Subscription.Handler">
+            <summary>The handler this subscription registered. A local publish uses it to skip the publisher.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.Subscription.BelongsTo(ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry)">
+            <summary>Whether this subscription was created by <paramref name="entry"/>. A handle from a different connection must not exclude any handler here.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.ViewingEntry">
+            <summary>
+            One active viewing report. Items are matched by object reference, so each handle
+            removes exactly the item its own <c>StartViewingAsync</c> call added.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.ViewingEntry.SameTarget(ShiftSoftware.ShiftBlazor.Services.AttentionHubClient.ConnectionEntry.ViewingEntry)">
+            <summary>
+            Whether the other entry reports the same (entity type, entity id, scope)
+            combination. Exact, case-sensitive matching — the same rule the server's viewer
+            tracker uses.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient">
+            <summary>
+            Client-side gateway to the server's <c>AttentionHub</c>. A <c>ShiftList</c> or
+            <c>ShiftEntityForm</c> that opts into real-time updates subscribes to its entity type and
+            receives an <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload"/> whenever a signal is raised on that type.
+            </summary>
+            <remarks>
+            Implementations share a single underlying SignalR connection per API base address across all
+            subscribers and reference-count the per-entity-type groups, so many lists/forms on a page
+            cost one connection. The connection is created lazily on the first subscription — components
+            that never opt in pay nothing. Disposing the returned handle removes that subscription (and
+            leaves the server group once its last local subscriber goes away).
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.SubscribeAsync(System.String,System.String,System.Func{ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload,System.Threading.Tasks.Task})">
+            <summary>
+            Subscribes to real-time attention events for <paramref name="entityType"/> on the hub at
+            <paramref name="apiBaseAddress"/>. <paramref name="onRaised"/> is invoked for each event;
+            the caller is responsible for marshalling to its render context. Dispose the returned
+            handle to unsubscribe.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.GetConnectionId(System.String)">
+            <summary>
+            The current hub connection id for <paramref name="apiBaseAddress"/>, or <c>null</c> when
+            no connection has been established to it (nothing has subscribed yet) or it hasn't finished
+            connecting. Stamp it on a mutating request (via <c>AttentionRealtime.OriginHeader</c>) so
+            the server excludes this window from the real-time hint the change produces — the window
+            already reflects its own change. All lists/forms in a window share one connection per API
+            base, so this id identifies the whole window for exclusion.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.PublishLocalAsync(System.String,ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload,System.IAsyncDisposable)">
+            <summary>
+            Delivers <paramref name="payload"/> to this window's handlers that are subscribed to
+            <c>payload.EntityType</c> on <paramref name="apiBaseAddress"/>. Handlers receive it
+            exactly as if it had arrived from the hub. A component calls this after it has changed
+            attention state itself. Its request carried the origin header, so the server will not
+            send the hint back to this window. Without this local echo, another component in the
+            same window that shows combined attention state (e.g. a navigation count badge) would
+            never learn about the change.
+            </summary>
+            <remarks>
+            Pass the caller's own subscription handle (as returned by <see cref="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.SubscribeAsync(System.String,System.String,System.Func{ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload,System.Threading.Tasks.Task})"/>)
+            as <paramref name="excludeSubscription"/>. That handler is then skipped, so the publisher
+            does not receive its own echo. This matters for forms: a form that just cleared signals
+            keeps the cleared snapshot on screen on purpose, and its own echo would trigger a
+            re-fetch that removes that snapshot. When no connection or no handlers exist for that
+            base address, the call does nothing; publishing never creates a connection. The method
+            is declared with a default body that does nothing, so implementations written against
+            the earlier interface (consumer fakes, decorators) keep compiling; the framework client
+            overrides it.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.StartViewingAsync(System.String,System.String,System.String,System.String)">
+            <summary>
+            Tells the server that this window is viewing one record right now, on the hub at
+            <paramref name="apiBaseAddress"/>. <paramref name="entityId"/> is the hash-encoded id —
+            the same value the form holds as its Key. <paramref name="scope"/> optionally names
+            which part of the record is viewed (the same idea as the attention clear scope); a
+            <c>null</c> scope means the record as a whole, with no named part. Dispose the returned
+            handle to stop viewing.
+            </summary>
+            <remarks>
+            This is presence, not a subscription: the server's viewer tracker records it so
+            evaluators can skip raising a signal that an active viewer would acknowledge right away.
+            It is best-effort. When a report fails or is missing, the record is treated as not
+            viewed and signals are raised as normal. The framework client re-sends every active
+            report after a reconnect, because the server drops all of a connection's viewer entries
+            when that connection goes away. The method is declared with a default body that returns
+            a do-nothing handle, so implementations written against the earlier interface (consumer
+            fakes, decorators) keep compiling; the framework client overrides it.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.NoOpViewingHandle">
+            <summary>Returned by the default <see cref="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubClient.StartViewingAsync(System.String,System.String,System.String,System.String)"/> body. Disposing it does nothing.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection">
+            <summary>
+            The slice of a SignalR connection that <see cref="T:ShiftSoftware.ShiftBlazor.Services.AttentionHubClient"/> needs. Abstracted
+            so the client's subscription bookkeeping (ref-counting, dispatch, reconnect re-subscribe)
+            can be unit-tested against a fake, without a live hub. The production implementation wraps
+            a real <c>HubConnection</c>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection.ConnectionId">
+            <summary>
+            The current connection id, or <c>null</c> before the connection has started (or while
+            it is disconnected). Stamped on mutating requests so the server can exclude this window
+            from the hint its own change produces.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection.OnAttentionRaised(System.Func{ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload,System.Threading.Tasks.Task})">
+            <summary>Registers the callback invoked for each <see cref="T:ShiftSoftware.ShiftEntity.Core.Attention.AttentionRealtimePayload"/> the server pushes.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection.OnReconnected(System.Func{System.Threading.Tasks.Task})">
+            <summary>Registers a callback invoked after the connection transparently reconnects (groups must be re-joined).</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection.StartAsync">
+            <summary>Starts the connection. Called once.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection.SendAsync(System.String,System.String)">
+            <summary>Invokes a hub method (<c>SubscribeToEntityType</c> / <c>UnsubscribeFromEntityType</c>) with one string argument.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection.SendAsync(System.String,System.String,System.String,System.String)">
+            <summary>
+            Invokes a viewing presence hub method (<c>StartViewingEntity</c> / <c>StopViewingEntity</c>)
+            with the three arguments those methods take. A <c>null</c> <paramref name="scope"/> is
+            normal and means the record as a whole, with no named part.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnectionFactory">
+            <summary>Creates an <see cref="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection"/> for a hub URL. Swapped for a fake in tests.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.SignalRAttentionHubConnection">
+            <summary>
+            Production <see cref="T:ShiftSoftware.ShiftBlazor.Services.IAttentionHubConnection"/> wrapping a real SignalR
+            <see cref="T:Microsoft.AspNetCore.SignalR.Client.HubConnection"/> with automatic reconnect and bearer-token auth (the token is
+            pulled from <see cref="T:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession"/> per connect/reconnect, so it stays current).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Services.SignalRAttentionHubConnectionFactory">
+            <summary>Builds <see cref="T:ShiftSoftware.ShiftBlazor.Services.SignalRAttentionHubConnection"/>s; the default registration in <c>AddShiftBlazor</c>.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ClipboardService.WriteTextAsync(System.String)">
+            <summary>
+                Writes the specified text string to the system clipboard.
+            </summary>
+            <param name="text">The string to be written to the clipboard.</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.MessageService.Error(System.String,System.String,System.String,System.String)">
+            <summary>
+            Display a Snackbar error message with an Action button to open a dialog with more details. 
+            </summary>
+            <param name="text">Text to be shown on the Snackbar</param>
+            <param name="title">The Dialog title</param>
+            <param name="detail">The Dialog body</param>
+            <param name="buttonText">The action button's text, default value is "View"</param>
+            <remarks>If either title or details is null the Action button will not be rendered.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.MessageService.Info(System.String,System.String,System.String,System.String)">
+            <summary>
+            Display a Snackbar Info message with an Action button to open a dialog with more details. 
+            </summary>
+            <param name="text">Text to be shown on the Snackbar</param>
+            <param name="title">The Dialog title</param>
+            <param name="detail">The Dialog body</param>
+            <param name="buttonText">The action button's text, default value is "View"</param>
+            <remarks>If either title or details is null the Action button will not be rendered.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.MessageService.Success(System.String,System.String,System.String,System.String)">
+            <summary>
+            Display a Snackbar Success message with an Action button to open a dialog with more details. 
+            </summary>
+            <param name="text">Text to be shown on the Snackbar</param>
+            <param name="title">The Dialog title</param>
+            <param name="detail">The Dialog body</param>
+            <param name="buttonText">The action button's text, default value is "View"</param>
+            <remarks>If either title or details is null the Action button will not be rendered.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.MessageService.Normal(System.String,System.String,System.String,System.String)">
+            <summary>
+            Display a Snackbar Normal message with an Action button to open a dialog with more details. 
+            </summary>
+            <param name="text">Text to be shown on the Snackbar</param>
+            <param name="title">The Dialog title</param>
+            <param name="detail">The Dialog body</param>
+            <param name="buttonText">The action button's text, default value is "View"</param>
+            <remarks>If either title or details is null the Action button will not be rendered.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.MessageService.Warning(System.String,System.String,System.String,System.String)">
+            <summary>
+            Display a Snackbar Warning message with an Action button to open a dialog with more details. 
+            </summary>
+            <param name="text">Text to be shown on the Snackbar</param>
+            <param name="title">The Dialog title</param>
+            <param name="detail">The Dialog body</param>
+            <param name="buttonText">The action button's text, default value is "View"</param>
+            <remarks>If either title or details is null the Action button will not be rendered.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.PrintService.TryPrintAsync(System.String,System.String,System.Collections.Generic.Dictionary{System.String,System.String})">
+            <summary>Returns an error for a print form to display, or null after opening the document.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Services.AppConfiguration.ThumbnailSizes">
+            <summary>
+            A list of thumbnail sizes to generate when a new image is uploaded.
+            Width x Height format.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.Open``1(System.Object,ShiftSoftware.ShiftBlazor.Enums.ModalOpenMode,System.Collections.Generic.Dictionary{System.String,System.Object},System.Boolean)">
+            <summary>
+                Open a form modal or page.
+            </summary>
+            <typeparam name="TComponent">The type of the component to open inside the form</typeparam>
+            <param name="key">The ID of the item being View or edited</param>
+            <param name="openMode">Popup, Redirect, NewTab</param>
+            <param name="parameters">Additional component parameters to send with the form</param>
+            <returns>DialogResult</returns>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.GenerateQueryString(System.Collections.Generic.Dictionary{System.String,System.Object}@)">
+            <summary>
+                Generate query string from a Dictionary without the URL.
+            </summary>
+            <param name="parameters">A Dictionary of query options</param>
+            <returns>A query string that start with '?'</returns>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.Close(MudBlazor.IMudDialogInstance,System.Object)">
+            <summary>
+                Close the form dialog.
+            </summary>
+            <param name="mudDialog">An instance of the MudDialog.</param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.UpdateModals">
+            <summary>
+                Checks whether the url has any modal info in the URL query, if found, open them.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.UpdateKey(System.Object)">
+            <summary>
+                Update the URL when the ID of an item changes or is created.
+            </summary>
+            <param name="key"></param>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.GetComponentIdentifier(System.Type)">
+            <summary>
+            Returns the identifier used to represent a component in the modal URL,
+            derived from the first <see cref="T:Microsoft.AspNetCore.Components.RouteAttribute"/> on the component.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.CoerceParameter(System.Type,System.String,System.Object)">
+            <summary>
+            When parameters are deserialized from the modal URL JSON, their values arrive as
+            <see cref="T:System.Text.Json.JsonElement"/> regardless of the target component property type. This helper
+            reflects on <paramref name="componentType"/>, finds the matching <c>[Parameter]</c>
+            property by name, and converts the JsonElement to the declared CLR type. Values that
+            are not JsonElement (i.e. came from a direct in-process Open call) are passed through.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Services.ShiftModal.NormalizeRouteTemplate(System.String)">
+            <summary>
+            Strips the leading slash and any "{...}" route parameter segments from a route template,
+            so the stored identifier is stable regardless of whether route parameters are bound.
+            E.g. "/ProductBrandForm/{Key?}" -> "ProductBrandForm".
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions">
+            <summary>
+            Configures the framework-provided tag management components
+            (<c>ShiftTagList</c>, <c>ShiftTagForm</c>, <c>ShiftTagPicker</c>).
+            Programmer registers via <c>services.AddShiftBlazorTagging(o =&gt; ...)</c>, then hosts the
+            components in their own routed pages (e.g. <c>@page "/tags"</c> → <c>&lt;ShiftTagList/&gt;</c>).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.EntitySet">
+            <summary>OData entity set name for tags. Default <c>tags</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.Endpoint">
+            <summary>Override the OData endpoint path (rare). Falls back to <see cref="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.EntitySet"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.BaseUrl">
+            <summary>Absolute base URL for the tagging API (overrides SettingManager).</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.BaseUrlKey">
+            <summary>Lookup key for resolving the API base URL from settings.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.ListTitle">
+            <summary>Page title for the list page. Default <c>"Tags"</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.FormTitle">
+            <summary>Page title for the form page. Default <c>"Tag"</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions.TypeAuthAction">
+            <summary>
+            The action-tree node whose Read/Write/Delete access levels gate the pages.
+            Should match the same node passed to the backend's <c>AddShiftTagging</c>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingServiceCollectionExtensions.AddShiftBlazorTagging(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions})">
+             <summary>
+             Configures the tag management components (<see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftTagList"/>,
+             <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftTagForm"/>, <see cref="T:ShiftSoftware.ShiftBlazor.Components.ShiftTagPicker"/>): entity set,
+             API base URL, titles, and the TypeAuth action that gates them.
+            
+             These are plain components, not routed pages — the programmer creates the pages and drops
+             the components in:
+             <code>
+             @page "/tags"
+             &lt;ShiftTagList /&gt;
+            
+             @page "/tags/{Key?}"
+             &lt;ShiftTagForm Key="@Key" /&gt;
+             </code>
+             so there is no router/assembly wiring to do. Call this once to supply the shared config.
+             </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingServiceCollectionExtensions.AddShiftBlazorTagging``1(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions})">
+            <summary>
+            Same as <see cref="M:ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingServiceCollectionExtensions.AddShiftBlazorTagging(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{ShiftSoftware.ShiftBlazor.Tagging.ShiftBlazorTaggingOptions})"/>,
+            but also registers <typeparamref name="TActionTree"/> with client-side TypeAuth — so the tree
+            that owns the tag node (typically set via <c>o.TypeAuthAction</c>) is known to the Blazor
+            authorization layer without a separate <c>AddTypeAuth(x =&gt; x.AddActionTree&lt;TActionTree&gt;())</c>.
+            Registering the same tree again elsewhere is harmless — <c>AddActionTree</c> is idempotent.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Utils.NumberToWords">
+            <summary>
+            Spells a whole number in English words: 1 → "one", 21 → "twenty-one", 578 → "five hundred seventy-eight".
+            Used for type-to-confirm prompts, where typing the count as words makes the user read it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.Utils.ShiftListPerfProbe">
+            <summary>
+            Diagnostics for ShiftList data loads.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftBlazor.Utils.ShiftListPerfProbe.LogTimings">
+            <summary>
+            Logs per-phase timings (network / deserialize / render) of every list load to the browser
+            console, so a hitch can be attributed to the exact phase. Tied to the DEBUG compilation
+            symbol rather than a manually-flipped flag, so it can't accidentally ship enabled in a
+            Release build: in project-reference (development) mode MSBuild builds this project under
+            the referencing app's own configuration, and in package mode the published NuGet build is
+            Release — either way "false" here is automatic, not something to remember to set.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftBlazor.MimeTypes">
+            <summary>
+            Provides utilities for mapping file names and extensions to MIME-types.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftBlazor.MimeTypes.FallbackMimeType">
+            <summary>
+            The fallback MIME-type. Defaults to <c>application/octet-stream</c>.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.MimeTypes.GetMimeTypeExtensions(System.String)">
+            <summary>
+            Attempts to fetch all available file extensions for a MIME-type.
+            </summary>
+            <param name="mimeType">The name of the MIME-type</param>
+            <returns>All available extensions for the given MIME-type</returns>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.MimeTypes.TryGetMimeType(System.String,System.String@)">
+            <summary>
+            Tries to get the MIME-type for the given file name.
+            </summary>
+            <param name="fileName">The name of the file.</param>
+            <param name="mimeType">The MIME-type for the given file name.</param>
+            <returns><c>true</c> if a MIME-type was found, <c>false</c> otherwise.</returns>
+        </member>
+        <member name="M:ShiftSoftware.ShiftBlazor.MimeTypes.GetMimeType(System.String)">
+            <summary>
+            Gets the MIME-type for the given file name,
+            or <see cref="P:ShiftSoftware.ShiftBlazor.MimeTypes.FallbackMimeType"/> if a mapping doesn't exist.
+            </summary>
+            <param name="fileName">The name of the file.</param>
+            <returns>The MIME-type for the given file name.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ExportTitleRegex_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the ExportTitleRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.ExportTitleRegex_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the CleanExportUrlRegex method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.CleanExportUrlRegex_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_asciiLetters">
+            <summary>Supports searching for characters in or not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".</summary>
+        </member>
+    </members>
+</doc>

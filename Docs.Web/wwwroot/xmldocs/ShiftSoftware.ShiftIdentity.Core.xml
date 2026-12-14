@@ -1,0 +1,1031 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>ShiftSoftware.ShiftIdentity.Core</name>
+    </assembly>
+    <members>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminMfaTurnOffRequest">
+            <summary>
+            Turns off the target's MFA where it is optional: the authenticator, a pending recovery and its code are removed,
+            and the user signs in with the password only. It is guarded like an MFA recovery code (the Manage MFA Recovery
+            permission, a recent operator sign-in and a recorded identity-check note). The target is named by its numeric ID
+            or by the encoded key a dashboard form holds, not both.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminMfaTurnOffRequest.#ctor(System.Int64,System.String,System.String)">
+            <summary>
+            Turns off the target's MFA where it is optional: the authenticator, a pending recovery and its code are removed,
+            and the user signs in with the password only. It is guarded like an MFA recovery code (the Manage MFA Recovery
+            permission, a recent operator sign-in and a recorded identity-check note). The target is named by its numeric ID
+            or by the encoded key a dashboard form holds, not both.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorCover">
+            <summary>
+            The refusal when an administrator changes another user's username, password, sign-in, email, phone or status without
+            holding everything that user holds (review F16). The texts are localization keys.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorCover.Message">
+            <summary>The refusal of a change to one user.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorCover.BulkMessage">
+            <summary>The refusal of a change to several users at once, which changes none of them.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorCover.Describe(System.Func{System.String,System.String},ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused)">
+            <summary>A staged route's refusal in one line: the message, then each action with what the administrator doesn't hold.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthOutcome">
+            <summary>A session and a restricted operation are deliberately different wire types.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused">
+            <summary>
+            A refusal. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused.Error"/> is set only on the device token route (<c>device/token</c>): it carries the OAuth error
+            code of RFC 8628 and RFC 6749 (<c>authorization_pending</c>, <c>slow_down</c>, <c>access_denied</c>,
+            <c>expired_token</c>, <c>invalid_grant</c> and so on), which tells the device what to do next.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused.#ctor(ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure,System.Nullable{ShiftSoftware.ShiftIdentity.Core.Authentication.PasswordPolicyFailure},System.String)">
+            <summary>
+            A refusal. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused.Error"/> is set only on the device token route (<c>device/token</c>): it carries the OAuth error
+            code of RFC 8628 and RFC 6749 (<c>authorization_pending</c>, <c>slow_down</c>, <c>access_denied</c>,
+            <c>expired_token</c>, <c>invalid_grant</c> and so on), which tells the device what to do next.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused.Uncovered">
+            <summary>
+            Set only with <see cref="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.AccessNotCovered"/>: what the target holds that the operator
+            doesn't, per action, worded as the access tree assignment check words it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.UncoveredAccess">
+            <summary>An action the target holds and what of it the operator doesn't hold.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.UncoveredAccess.#ctor(System.String,System.String)">
+            <summary>An action the target holds and what of it the operator doesn't hold.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminAccountChanged">
+            <summary>An administrator mutation committed, or was already in effect. It never carries a session.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminAccountChanged.#ctor(ShiftSoftware.ShiftIdentity.Core.Authentication.AdminAccountChange,System.Boolean,System.Int64,ShiftSoftware.ShiftIdentity.Core.Authentication.AuthOutcome)">
+            <summary>An administrator mutation committed, or was already in effect. It never carries a session.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticatorStatus">
+            <summary>
+            The signed-in account's own authenticator state, read from the authoritative security state. It is a read for
+            the account screens: it proves nothing, issues nothing and never carries a session. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticatorStatus.Mandatory"/> is
+            the host's policy: every account must have an authenticator, so no screen offers to turn one off.
+            </summary>
+            <remarks><see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticatorStatus.MicrosoftOnly"/>: the account signs in only with Microsoft through a trusted tenant, so it has no
+            password or Shift authenticator to manage and the screens offer neither.</remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticatorStatus.#ctor(System.Boolean,System.Boolean,System.Boolean,System.Boolean)">
+            <summary>
+            The signed-in account's own authenticator state, read from the authoritative security state. It is a read for
+            the account screens: it proves nothing, issues nothing and never carries a session. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticatorStatus.Mandatory"/> is
+            the host's policy: every account must have an authenticator, so no screen offers to turn one off.
+            </summary>
+            <remarks><see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticatorStatus.MicrosoftOnly"/>: the account signs in only with Microsoft through a trusted tenant, so it has no
+            password or Shift authenticator to manage and the screens offer neither.</remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderRedirect">
+            <summary>The browser continues at the sign-in provider. It carries no credential; the session comes after the provider returns.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderRedirect.#ctor(System.String)">
+            <summary>The browser continues at the sign-in provider. It carries no credential; the session comes after the provider returns.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderLinksRead">
+            <summary>The provider accounts that can sign in to an account. A read for the account screens: it proves and issues nothing.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderLinksRead.#ctor(System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderLinkView})">
+            <summary>The provider accounts that can sign in to an account. A read for the account screens: it proves and issues nothing.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderLinkView">
+            <summary>A provider account that can sign in: the email it had when linked, and whether it is a personal account rather than a work or school one.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderLinkView.#ctor(ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider,System.String,System.Boolean,System.DateTimeOffset,System.DateTimeOffset)">
+            <summary>A provider account that can sign in: the email it had when linked, and whether it is a personal account rather than a work or school one.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationStep">
+            <summary>
+            The step an operation waits for. <see cref="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationStep.ProviderConfirmation"/>: an administrator confirmation for an account
+            that signs in only with Microsoft, proved by a fresh Microsoft sign-in in a popup instead of the password.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.ProviderAccountNotFound">
+            <summary>No active account has the email address the sign-in provider vouched for.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.ProviderEmailUnverified">
+            <summary>The sign-in provider did not vouch for an email address, so no account can be matched.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.AuthorizationPending">
+            <summary>Device sign-in: nobody has approved the code yet. The device keeps polling at its interval.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.SlowDown">
+            <summary>Device sign-in: the device polled before its interval passed. It adds 5 seconds to its interval.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.AccessDenied">
+            <summary>Device sign-in: the code was denied, or the approving account can no longer sign in. The device stops.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.ExpiredToken">
+            <summary>Device sign-in: the code expired before it delivered a session. The device asks for a new code.</summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.DeviceSignInNotAllowed">
+            <summary>
+            Device sign-in: the account does not allow device sign-in, so no device can be signed in as it. Only an
+            administrator can allow it. Given only after a correct password, so it never says which accounts allow it.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.RequiredPasswordChangeNotAllowed">
+            <summary>
+            An administrator asked to make an account change its password at next sign-in, but the account allows device
+            sign-in. Such an account never owes a password change, so the request is refused and nothing changes. The
+            request is never dropped silently. It can be made again after device sign-in is turned off.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.AccessNotCovered">
+            <summary>
+            The target holds accesses the operator doesn't, so the operator can't change its username, password, sign-in,
+            email or status: they could then sign in as the target, or lock it out. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationRefused.Uncovered"/> lists them. Nothing
+            changes.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.PasswordSignInDisabled">
+            <summary>
+            The account's email is on a trusted Microsoft tenant's domain, so it signs in only with Microsoft through that
+            tenant: no password sign-in, password reset, password change or device sign-in. Given after a correct password
+            only, so it never says which usernames belong to such accounts.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.ProviderNotAllowedForAccount">
+            <summary>
+            The account's email is on a trusted Microsoft tenant's domain, and this sign-in came from another provider,
+            another tenant or a personal Microsoft account. Only a Microsoft account of that tenant signs in to it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider">
+            <summary>An external sign-in provider. A provider sign-in reaches only an existing account with the same verified email.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders">
+            <summary>
+            The sign-in providers this host has turned on, for the login screen. An older API's answer has no Google.
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders.MicrosoftDomains"/> are the email domains of the host's trusted Microsoft tenants: an account whose email
+            is on one signs in only with Microsoft, so the screens can say so before a password is typed. Empty or missing: none.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders.#ctor(System.Boolean,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String})">
+            <summary>
+            The sign-in providers this host has turned on, for the login screen. An older API's answer has no Google.
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders.MicrosoftDomains"/> are the email domains of the host's trusted Microsoft tenants: an account whose email
+            is on one signs in only with Microsoft, so the screens can say so before a password is typed. Empty or missing: none.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders.RequiresMicrosoft(System.String)">
+            <summary>Whether <paramref name="email"/> is on one of <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders.MicrosoftDomains"/>: exact domain, any case.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProviders.Enabled">
+            <summary>The enabled providers in the order the login screen shows them.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.CompleteProviderSignInRequest">
+            <summary>Completes a provider sign-in with the handle the provider's return carried and this browser's verifier.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.CompleteProviderSignInRequest.#ctor(System.String,System.String)">
+            <summary>Completes a provider sign-in with the handle the provider's return carried and this browser's verifier.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorAuthentication">
+            <summary>A definitive refusal before an administrator mutation. Other errors never authorize a replay.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorProviderConfirmationRequest">
+            <summary>
+            Starts or completes an administrator confirmation through Microsoft, for the operation's handle and this page's
+            verifier. Starting answers with the popup's <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderRedirect"/>; completing answers with the confirmed
+            session, the MFA step, or a refusal while Microsoft has not returned yet.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AdministratorProviderConfirmationRequest.#ctor(System.String,System.String)">
+            <summary>
+            Starts or completes an administrator confirmation through Microsoft, for the operation's handle and this page's
+            verifier. Starting answers with the popup's <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ProviderRedirect"/>; completing answers with the confirmed
+            session, the MFA step, or a refusal while Microsoft has not returned yet.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationChallenge">
+            <remarks>
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationChallenge.Provider"/>: on an administrator confirmation, the sign-in provider that can confirm it with a fresh
+            sign-in in a popup: the provider of the session being confirmed, or Microsoft for an account held to a trusted
+            tenant. Null when only the password confirms.
+            </remarks>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationChallenge.#ctor(ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationStep,System.String,System.DateTimeOffset,ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationOperationPurpose,ShiftSoftware.ShiftIdentity.Core.Authentication.NewAuthenticatorSetup,System.Nullable{ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider})">
+            <remarks>
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationChallenge.Provider"/>: on an administrator confirmation, the sign-in provider that can confirm it with a fresh
+            sign-in in a popup: the provider of the session being confirmed, or Microsoft for an account held to a trusted
+            tenant. Null when only the password confirms.
+            </remarks>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.TurnOffMfaRequest">
+            <summary>
+            The signed-in account turns off its own authenticator, where MFA is optional, with a current code from it. The
+            answer carries a fresh session for this device; every other session of the account ends.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.TurnOffMfaRequest.#ctor(System.String)">
+            <summary>
+            The signed-in account turns off its own authenticator, where MFA is optional, with a current code from it. The
+            answer carries a fresh session for this device; every other session of the account ends.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.IssueMfaRecoveryRequest">
+            <summary>
+            Names the target by its numeric ID or by the encoded key a dashboard form holds, not both. The endpoint decodes
+            the key before the request is validated, so a request that names neither, or both, is refused.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.IssueMfaRecoveryRequest.#ctor(System.Int64,System.String,System.String)">
+            <summary>
+            Names the target by its numeric ID or by the encoded key a dashboard form holds, not both. The endpoint decodes
+            the key before the request is validated, so a request that names neither, or both, is refused.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued">
+            <summary>
+            A one-time code that moves the signed-in Identity session to an app (the redirect sign-in). The app exchanges it at
+            <c>v2/app-code/token</c> before <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.ExpiresAt"/> (five minutes at most), with the verifier whose SHA-512 hash
+            created it. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.RedirectUri"/> is the app's registered address, and <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.ReturnUrl"/> is the relative
+            address the request gave, or null.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.#ctor(System.Guid,System.DateTimeOffset,System.String,System.String,System.String,System.String)">
+            <summary>
+            A one-time code that moves the signed-in Identity session to an app (the redirect sign-in). The app exchanges it at
+            <c>v2/app-code/token</c> before <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.ExpiresAt"/> (five minutes at most), with the verifier whose SHA-512 hash
+            created it. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.RedirectUri"/> is the app's registered address, and <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.AppCodeIssued.ReturnUrl"/> is the relative
+            address the request gave, or null.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest">
+            <summary>
+            Asks for a redirect code for an app, with Identity's own access token as the Bearer. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest.CodeChallenge"/> is
+            the SHA-512 hex of the app's verifier, a Guid in text form. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest.ReturnUrl"/>, when given, must be relative.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest.#ctor(System.String,System.String,System.String)">
+            <summary>
+            Asks for a redirect code for an app, with Identity's own access token as the Bearer. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest.CodeChallenge"/> is
+            the SHA-512 hex of the app's verifier, a Guid in text form. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.CreateAppCodeRequest.ReturnUrl"/>, when given, must be relative.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ExchangeAppCodeRequest">
+            <summary>Exchanges a redirect code for a session of the app, with the verifier whose hash created the code.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.ExchangeAppCodeRequest.#ctor(System.String,System.Guid,System.String)">
+            <summary>Exchanges a redirect code for a session of the app, with the verifier whose hash created the code.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationState">
+            <summary>The state of a device sign-in.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.StartDeviceAuthorizationRequest">
+            <summary>A screen starts a device sign-in. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.StartDeviceAuthorizationRequest.ClientId"/> must be one of the host's configured device clients.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.StartDeviceAuthorizationRequest.#ctor(System.String)">
+            <summary>A screen starts a device sign-in. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.StartDeviceAuthorizationRequest.ClientId"/> must be one of the host's configured device clients.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceTokenRequest">
+            <summary>A screen polls with the device code it was given. Only the device code can poll; the user code cannot.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceTokenRequest.#ctor(System.String)">
+            <summary>A screen polls with the device code it was given. Only the device code can poll; the user code cannot.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceUserCodeRequest">
+            <summary>Denies the code a device shows. Anyone who can see the code may deny it; the device then asks for a new one.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceUserCodeRequest.#ctor(System.String)">
+            <summary>Denies the code a device shows. Anyone who can see the code may deny it; the device then asks for a new one.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.ApproveDeviceRequest">
+            <summary>
+            Signs the device that shows <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.ApproveDeviceRequest.UserCode"/> in as the account these credentials prove. The account must allow
+            device sign-in. The password is checked exactly as at login, and a wrong one counts against the account.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.ApproveDeviceRequest.#ctor(System.String,System.String,System.String)">
+            <summary>
+            Signs the device that shows <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.ApproveDeviceRequest.UserCode"/> in as the account these credentials prove. The account must allow
+            device sign-in. The password is checked exactly as at login, and a wrong one counts against the account.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted">
+            <summary>
+            A new device sign-in. The screen keeps <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.DeviceCode"/> secret and never puts it in a URL. It shows
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.UserCode"/> and a QR code of <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.VerificationUriComplete"/>, polls every <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.Interval"/>
+            seconds, and asks for a new pair when <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.ExpiresIn"/> seconds have passed.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.#ctor(System.String,System.String,System.String,System.String,System.Int32,System.Int32)">
+            <summary>
+            A new device sign-in. The screen keeps <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.DeviceCode"/> secret and never puts it in a URL. It shows
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.UserCode"/> and a QR code of <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.VerificationUriComplete"/>, polls every <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.Interval"/>
+            seconds, and asks for a new pair when <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationStarted.ExpiresIn"/> seconds have passed.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationView">
+            <summary>
+            What the phone shows about a code: which device asks and its state, and once approved, the full name of the account
+            it signs in as (<see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationView.AccountName"/> is null before that). It never carries a session.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationView.#ctor(System.String,System.String,System.String,ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationState,System.DateTimeOffset,System.DateTimeOffset)">
+            <summary>
+            What the phone shows about a code: which device asks and its state, and once approved, the full name of the account
+            it signs in as (<see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceAuthorizationView.AccountName"/> is null before that). It never carries a session.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceUserCode">
+            <summary>
+            The user code a screen shows: 8 letters from the alphabet RFC 8628 suggests (no vowels, so no words form, and no
+            digits), shown as <c>XXXX-XXXX</c>. That is about 2^34.6 codes. Input is read without regard to case, dashes or spaces.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceUserCode.Normalize(System.String)">
+            <summary>The code in its stored form (8 capital letters), or null when the input cannot be a user code.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DeviceUserCode.Format(System.String)">
+            <summary>The code as the screen and the phone show it: <c>XXXX-XXXX</c>.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.NewPasswordPolicy">
+            <summary>Rules for new passwords only. Login continues to verify legacy credentials.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.NewPasswordPolicy.#ctor(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Rules for new passwords only. Login continues to verify legacy credentials.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.NewPasswordPolicy.Describe(ShiftSoftware.ShiftIdentity.Core.Authentication.PasswordPolicyFailure)">
+            <summary>
+            A plain-English sentence for a failure. Callers that localize pass the text through their localizer; the
+            length failures embed the selected limits so the sentence stays correct if the limits change.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields">
+            <summary>What a security email says: the display fields of the admitted account and the link it carries.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.#ctor(ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationOperationPurpose,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset})">
+            <summary>What a security email says: the display fields of the admitted account and the link it carries.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.LogoSource">
+            <summary>
+            The image shown above the message, or null for none. The sender decides how it reaches the inbox, so this is
+            any value an img src accepts there (an absolute HTTPS URL or a cid: reference).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.ProviderAccount">
+            <summary>On the provider-link notice: the provider account that can now sign in.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.Provider">
+            <summary>On the provider-link notice: the provider of that account. A notice without one is Microsoft's.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.MicrosoftOnly">
+            <summary>
+            The notice sent instead of a reset link to an account that signs in only with Microsoft through its organization.
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.Link"/> opens the login screen.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields.Language">
+            <summary>
+            The culture to write the email in, such as "ru". English when it is null, or when there is no translation for it.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailBody">
+            <summary>A composed security email.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailBody.#ctor(System.String,System.String,System.String)">
+            <summary>A composed security email.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailLayout">
+            <summary>
+            The layout of the verification and reset emails. Self-contained HTML and plain text, with no tracking or
+            client-side secret decoding. The identity authority sends it; the dashboard's preview pages render the same code.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailLayout.DocumentLanguage(System.String,System.Globalization.CultureInfo)">
+            <summary>
+            The attributes of the html element. A language with no translation is written in English, so it is marked as English.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailLayout.RightToLeft(System.String)">
+            <summary>
+            Arabic and Kurdish read right to left. This names them because .NET treats "ku" as Latin-script Kurmanji, which reads
+            left to right, but the Kurdish texts are Sorani in Arabic script.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailLayout.Date(System.DateTimeOffset,System.String)">
+            <summary>
+            The deadline in one fixed format. In a right-to-left sentence, the numbers would otherwise be shown in another order
+            (2031-02-03 as 03-02-2031), so unicode directional isolates keep this part of the text left to right.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailLayout.ComposeProviderNotice(ShiftSoftware.ShiftIdentity.Core.Authentication.SecurityEmailFields)">
+            <summary>
+            The notice sent when a provider account first signs in to an account. It carries no grant; its button opens the
+            login screen. It names the provider account that can now sign in, so a mistaken email address shows at once.
+            The same layout answers a reset request from an account that signs in only with Microsoft.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDevicesRead">
+            <summary>
+            The devices an account is signed in on, the most recently used first; none while refresh tokens are not rotated, when
+            no device is stored. A read for the account screens: it proves and issues nothing.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDevicesRead.#ctor(System.Collections.Generic.IReadOnlyList{ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView})">
+            <summary>
+            The devices an account is signed in on, the most recently used first; none while refresh tokens are not rotated, when
+            no device is stored. A read for the account screens: it proves and issues nothing.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView">
+            <summary>
+            One signed-in device. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.App"/> is the app or client it signed in to; <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.Provider"/> how it signed in
+            (none: the password); <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.Browser"/> and <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.OperatingSystem"/> are read from its User-Agent and are
+            null when it sent none the reader knows. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.Current"/> marks the device asking.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.#ctor(System.Int64,System.String,System.Nullable{ShiftSoftware.ShiftIdentity.Core.Authentication.SignInProvider},System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.Boolean)">
+            <summary>
+            One signed-in device. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.App"/> is the app or client it signed in to; <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.Provider"/> how it signed in
+            (none: the password); <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.Browser"/> and <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.OperatingSystem"/> are read from its User-Agent and are
+            null when it sent none the reader knows. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDeviceView.Current"/> marks the device asking.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DevicesSignedOut">
+            <summary>How many devices a sign-out ended.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.DevicesSignedOut.#ctor(System.Int32)">
+            <summary>How many devices a sign-out ended.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SignOutDeviceRequest">
+            <summary>Signs out one of the signed-in account's own devices.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.SignOutDeviceRequest.#ctor(System.Int64)">
+            <summary>Signs out one of the signed-in account's own devices.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.LogOutRequest">
+            <summary>Ends the device that holds this refresh token. It needs no access token, so it works after one expired.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.LogOutRequest.#ctor(System.String)">
+            <summary>Ends the device that holds this refresh token. It needs no access token, so it works after one expired.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminSignOutDeviceRequest">
+            <summary>
+            An administrator signs out one device of a user. The user is named by its numeric ID or by the encoded key a dashboard
+            form holds, not both.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminSignOutDeviceRequest.#ctor(System.Int64,System.Int64,System.String)">
+            <summary>
+            An administrator signs out one device of a user. The user is named by its numeric ID or by the encoded key a dashboard
+            form holds, not both.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminSignOutEverywhereRequest">
+            <summary>
+            An administrator signs a user out everywhere: every device ends and the user's security version is raised, so no
+            token issued before works past its expiry. The user is named by its numeric ID or by its encoded key, not both.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authentication.AdminSignOutEverywhereRequest.#ctor(System.Int64,System.String)">
+            <summary>
+            An administrator signs a user out everywhere: every device ends and the user's security version is raised, so no
+            token issued before works past its expiry. The user is named by its numeric ID or by its encoded key, not both.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authentication.VersionedPasswordHash">
+            <summary>Version 1: NFC UTF-8, PBKDF2-HMAC-SHA256, a 128-bit salt and a 256-bit subkey.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authorization.ShiftIdentityAuthenticationSchemes">
+            <summary>
+            Authentication scheme names used by ShiftIdentity.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.Authorization.ShiftIdentityAuthenticationSchemes.TemporaryToken">
+            <summary>
+            Scheme that authenticates short-lived, purpose-bound <em>temporary</em> tokens — the ones
+            issued before login completes for an enforced flow (e.g. forced change-password or forced
+            two-factor enrollment). These are signed with the refresh-token key, not the access-token key,
+            so they need their own scheme alongside the default access-token bearer scheme.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Authorization.StepUpPolicy">
+            <summary>
+            "Step-up" authorization lets a single endpoint serve two callers:
+            <list type="bullet">
+              <item>a logged-in user acting voluntarily (full access token), and</item>
+              <item>a user in an enforced pre-login flow holding only a purpose-bound temporary token.</item>
+            </list>
+            The endpoint declares the <see cref="T:ShiftSoftware.ShiftIdentity.Core.Enums.AuthPurpose"/> purpose it serves; authorization succeeds
+            for a full internal access token, or for a temporary token whose purpose matches.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.Authorization.StepUpPolicy.For(ShiftSoftware.ShiftIdentity.Core.Enums.AuthPurpose,System.Boolean)">
+            <summary>
+            The policy name for a given step-up purpose.
+            <paramref name="allowAccessToken"/> controls whether a full internal access token also satisfies
+            it (<c>true</c> — for sensitive operations a logged-in user may perform voluntarily) or whether
+            only the matching purpose-bound temporary token is accepted (<c>false</c> — for pre-login
+            completion endpoints such as the 2FA login step, where there is no "already logged in" caller).
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.DTOs.App.AppValidator.#ctor(ShiftSoftware.ShiftIdentity.Core.Localization.ShiftIdentityLocalizer,System.Func{System.String})">
+            <param name="registeredRedirectUri">The RedirectUri the row already has, or null for a new app. The App form
+            passes it so that an existing row can be saved unchanged.</param>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarEntryDTO">
+            <summary>
+            A single computed calendar entry produced by expanding calendar records day-by-day.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarEventDTO">
+            <summary>
+            FullCalendar-compatible event object returned by the calendar events API.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.CompanyHashId">
+            <summary>Hash ID of the selected company. Sent by the client.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.ViewBranchHashIds">
+            <summary>Hash IDs of selected branches. Sent by the client.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.ViewDepartmentHashIds">
+            <summary>Hash IDs of selected departments. Sent by the client.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.ViewBrandHashIds">
+            <summary>Hash IDs of selected brands. Sent by the client.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.CompanyId">
+            <summary>Decoded company ID. Populated server-side from CompanyHashId.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.ViewBranchIds">
+            <summary>Decoded branch IDs. Populated server-side from ViewBranchHashIds.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.ViewDepartmentIds">
+            <summary>Decoded department IDs. Populated server-side from ViewDepartmentHashIds.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarFilterDTO.ViewBrandIds">
+            <summary>Decoded brand IDs. Populated server-side from ViewBrandHashIds.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarRecordDTO">
+            <summary>
+            Data-source-agnostic representation of a calendar record.
+            Used as input to the calendar entry expansion algorithm.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CalendarShiftGroupDTO.Days">
+            <summary>DayOfWeek values (0=Sunday..6=Saturday). Null means all days.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarShiftGroupDTO.Days">
+            <summary>DayOfWeek values (0=Sunday..6=Saturday). Null means all days.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarShiftItemDTO.StartTime">
+            <summary>
+            The start as a time of day, for the form. 00:00 is stored as 0 ticks. While both times are 0 ticks the line
+            has no times yet (the line a holiday group carries looks like this), so both read as null until a time is
+            picked.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarShiftItemDTO.EndTime">
+            <summary>The end as a time of day, for the form. See <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarShiftItemDTO.StartTime"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarShiftItemDTO.HasTimes">
+            <summary>Whether the line has times: a time was picked in the form, or either stored time is not 0 ticks.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarShiftItemDTO.EndsNextDay">
+            <summary>
+            Whether the shift ends on the next day. An end before the start means that, for example 22:00 to 06:00, or
+            16:00 to 00:00 (midnight).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.DTOs.CompanyCalendar.CompanyCalendarValidator">
+            <summary>
+            The rules a calendar entry must meet to work. The dashboard form runs it, and so does the api/IdentityCompanyCalendar
+            save (in the entity's upsert hook), so API clients get the same messages.
+            <para>
+            Days = null is valid and means "every day". Stored entries and API clients rely on that. An empty list means "no
+            day", so it is rejected.
+            </para>
+            <para>
+            A holiday's shift groups limit the holiday to some departments and brands. Each such group carries one line
+            with no times, so the shift time rules apply to workday entries only.
+            </para>
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.DTOs.MfaDTO">
+            <summary>
+            Payload for the MFA login-verification step. Method-agnostic for code-based factors (TOTP, SMS,
+            email OTP) — the server dispatches to whichever method the user has enrolled.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupAccessTreeDTO.AssignedUserCount">
+            <summary>
+            Number of active users this access tree is currently assigned to.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupRequestDTO.ActionPath">
+            <summary>
+            Dotted path that identifies the action in the registered action trees.
+            Matches <see cref="P:ShiftSoftware.TypeAuth.Core.Actions.ActionBase.Path"/>.
+            Example: "ShiftIdentityActions.Users" or "ShiftIdentityActions.DataLevelAccess.Branches".
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupRequestDTO.DynamicId">
+            <summary>
+            Row id for dynamic actions. Ignored for non-dynamic actions.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupRequestDTO.AnyDynamicRow">
+            <summary>
+            When true and the action is dynamic, returns users who have the requested
+            access on any row (wildcard or at least one specific row).
+            DynamicId is ignored when this is true.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupRequestDTO.Value">
+            <summary>
+            The value searched for on a text or number action (required for them, ignored otherwise): the lookup returns
+            whoever holds at least this value by the action's combine rule — a number at least as great, or a list that
+            covers every entry of it. <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupRequestDTO.Access"/> is ignored for these actions. A number is read with the
+            invariant culture ("12.5").
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupResponseDTO.AccessTrees">
+            <summary>
+            Named access trees that grant the requested access on the action.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupResponseDTO.ActionDisplayName">
+            <summary>
+            Friendly display name for the action (e.g. "Identity › Users").
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupUserDTO.CompanyBranch">
+            <summary>
+            Branch name. Stored as localized-text JSON; the converter emits the value for the request culture.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupUserDTO.AccessTrees">
+            <summary>
+            All access trees assigned to the user (regardless of whether they grant the looked-up action).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupUserDTO.GrantedDirectly">
+            <summary>
+            True when the access tree assigned directly to the user (the inline <c>User.AccessTree</c>,
+            as opposed to a named/shared access tree) grants the looked-up action.
+            "Directly" here means the assignment source, not data-level "Self/Own" scoping.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupUserDTO.GrantingAccessTrees">
+            <summary>
+            Names of the assigned (named) access trees that actually grant the looked-up action
+            (a subset of <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupUserDTO.AccessTrees"/>). Combined with <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.ReverseTypeAuthLookup.ReverseTypeAuthLookupUserDTO.GrantedDirectly"/>,
+            this is the exact source list: the direct tree, one named tree, both, or several trees.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO">
+            <summary>
+            The data needed to render a TOTP (authenticator app) enrollment QR code.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Uri">
+            <summary>The otpauth:// URI that encodes the shared secret.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Svg">
+            <summary>An inline SVG document that renders <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Uri"/> as a QR code.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Secret">
+            <summary>The Base32-encoded shared secret — shown for manual entry and round-tripped back on confirmation.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.SasToken">
+            <summary>HMAC signature over <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Secret"/> (bound to the user and <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Expires"/>) so it can't be tampered with in transit.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.Expires">
+            <summary>Expiry for <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.UserManager.TotpDTO.SasToken"/>; round-tripped back on confirmation.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserDTO.RequireChangeAtNextLogin">
+            <summary>
+            Applies only when <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserDTO.Password"/> is supplied: ask the user to change that password at their next
+            sign-in. Checked by default, which keeps the previous forced-change behaviour; an administrator can turn it
+            off per save. Named after the staged v2 <c>AdminSetPasswordRequest</c> flag so the later adapter maps 1:1.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserDTO.AllowDeviceSignIn">
+            <summary>
+            A device, such as a TV, can be signed in as this account: the device shows a code, and someone types this
+            account's username and password on their phone. The device gets the account's full access. Such an account is
+            never asked for MFA, even where MFA is mandatory. Turning it off signs the account out everywhere.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserDTO.MfaRecoveryRequired">
+            <summary>
+            An administrator issued a recovery code, which turned the authenticator off. The user cannot sign in with a
+            password until they recover it with that code. Always false on a host without the identity authority.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserDTO.SendVerification">
+            <summary>
+            Send a verification link to a NEW address: the address of a created user, or a changed address on an
+            update. An unchanged address never triggers a send. Checked by default. Named after the staged v2
+            <c>AdminEmailChangeRequest</c> flag so the later adapter maps 1:1.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserEffectivePermissionsDTO.AccessTrees">
+            <summary>
+            The user's access trees: their user-specific access and every assigned access tree, as sign-in puts them in the
+            token. TypeAuth decides with all of them as one context built from this list. They aren't merged into one tree:
+            one tree can't hold everything several grant together (rows beyond a dynamic action's wildcard).
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserListDTO.MfaRecoveryRequired">
+            <summary>See <see cref="P:ShiftSoftware.ShiftIdentity.Core.DTOs.User.UserDTO.MfaRecoveryRequired"/>.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Enums.CalendarEntryStatus">
+            <summary>
+            Computed status for individual calendar entries (runtime, not persisted).
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel">
+            <summary>
+            The identity authority: SQL-admitted logins, versioned sessions, protected authenticators and the account flows
+            under <c>api/identity/v2</c>. <c>AddShiftIdentityDashboard</c> registers it when <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.Enabled"/> is true;
+            a host that leaves it off keeps the previous issuer and writers unchanged. The access tokens it issues are signed
+            with the same RSA key and issuer as before, so every deployed consumer validates them without a change.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.Enabled">
+            <summary>Turns the authority on. Off, nothing is registered and nothing is mapped.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.ClientId">
+            <summary>
+            The <c>AppId</c> of the App row that represents the identity host's own client. Every session the deployed
+            login issues is bound to it. The row is created at startup when it does not exist.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.ClientDisplayName">
+            <summary>The display name of that App row when the authority creates it; defaults to <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.ClientId"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.Audience">
+            <summary>
+            The audience written into access tokens and checked by the authority's own bearer routes. Deployed consumers
+            do not validate an audience. Defaults to the configured token audience, then to the issuer.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RefreshAudience">
+            <summary>The audience of the authority's refresh tokens. Defaults to the configured refresh-token audience.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RefreshKey">
+            <summary>
+            Optional override for hosts that already configured a separate authority key. When omitted, refresh tokens
+            use the existing RefreshToken.Key with its original UTF-8 encoding. Token schema and purpose distinguish
+            new credentials from legacy credentials; a separate secret is not required.
+            An explicit override remains Base64 or plain text, at least 64 bytes.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.OperationKey">
+            <summary>Keys the authority's operation handles and throttle digests: Base64 or plain text, at least 32 bytes.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.AccessLifetimeSeconds">
+            <summary>
+            Access-token lifetime in seconds, at most 900. Defaults to the configured token lifetime; a longer configured
+            lifetime must be replaced by an explicit value here, because the authority never issues a longer one.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RefreshLifetimeSeconds">
+            <summary>Refresh-token lifetime in seconds. Defaults to the configured refresh-token lifetime.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RotateRefreshTokens">
+            <summary>
+            Refresh tokens are signed tokens either way. False (the default): nothing is stored per device, and a refresh token
+            keeps working however often it is used; a security change (a password change, MFA, a deactivation, an
+            administrator's sign-out) still ends every device. True: every sign-in is stored as the device's session, which its
+            refresh token names, the device list shows it, and every refresh answers with a new refresh token; the replaced one
+            used after <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RefreshReuseGraceSeconds"/> signs the device out. Turning it on signs nobody out: a token
+            issued without a session starts one at its next refresh, once. Turning it off signs nobody out either: a token that
+            names a session keeps working until it expires. One setting for every app of this host.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RefreshReuseGraceSeconds">
+            <summary>
+            With rotation on, how long a replaced refresh token still refreshes, for two refreshes sent at once (two tabs of one
+            browser). Defaults to 10 seconds; 0 to 300.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RefreshReissueGraceSeconds">
+            <summary>
+            How long the refresh token that signing out every other device replaced still refreshes, for a device that lost
+            the answer. Defaults to 2 minutes; 0 to 3600.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.AdministratorAuthenticationGraceSeconds">
+            <summary>
+            Maximum age of actual password and applicable MFA authentication for protected administrator actions.
+            Defaults to 20 hours; must be positive. Read at startup. Token renewal never extends this interval.
+            This does not change the separate five-minute confirmation-operation deadline.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.RequireVerifiedEmail">
+            <summary>
+            Refuses a local login until the account's saved email address is verified. Together with the MFA settings this
+            is the authority's policy; a change is applied at the next start and ends every session bound to the old policy.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.Microsoft">
+            <summary>Sign in with Microsoft for existing accounts. Off unless <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.Enabled"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.Google">
+            <summary>Sign in with Google for existing accounts. Off unless <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings.Enabled"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.DeviceClients">
+            <summary>
+            The screens that may sign in with a code (device sign-in, the OAuth 2.0 Device Authorization Grant): client ID
+            to the display name the phone shows, for example <c>"service-screen": "Service Screen"</c>. A screen sends its
+            client ID when it asks for a code; an ID that is not listed here is refused. Empty (the default) turns device
+            sign-in off. A screen signs in as the person who approves it on a phone, with an ordinary session of this
+            host's own client (<see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.ClientId"/>), and renews it through <c>api/identity/v2/refresh</c>.
+            A client ID is 1 to 64 letters, digits, dots, dashes or underscores.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.DeviceVerificationUri">
+            <summary>
+            The absolute URL of the phone page that confirms a code, without a query, for example
+            <c>https://identity.example/Identity/device</c>. The screen shows it, and its QR code adds <c>?code=</c> and the
+            user code. Defaults to <c>FrontEndUrl</c> followed by <c>/Identity/device</c>; one of the two is required when
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.DeviceClients"/> names a client.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.DeviceCodeLifetimeSeconds">
+            <summary>How long a device code and its user code stay valid, in seconds (60 to 1800). Defaults to 600.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel.DevicePollingIntervalSeconds">
+            <summary>
+            How often a screen may poll for its session, in seconds (1 to 60). Defaults to 5. A poll that comes sooner is
+            answered with <c>slow_down</c>, and the screen then adds 5 seconds.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings">
+            <summary>
+            Sign in with Microsoft: a work, school or personal Microsoft account whose email Microsoft verified signs in to the
+            existing account that has the same email, and marks that email verified. No account is ever created this way.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.Enabled">
+            <summary>Turns Microsoft sign-in on for every account on this host. Off, the login screen shows no Microsoft button.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.ClientId">
+            <summary>The Application (client) ID of the host's Microsoft Entra app registration.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.ClientSecret">
+            <summary>A client secret of that app registration. Keep it in App Settings or Key Vault, never in a settings file.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.RedirectUri">
+            <summary>
+            The absolute URL Microsoft returns to, registered on the app registration. Defaults to this API's
+            <c>api/identity/v2/providers/microsoft/callback</c> as the request reached it (HTTPS except on localhost); set it
+            when a proxy or custom domain makes that address differ from the registered one.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.RequireShiftMfa">
+            <summary>
+            When true, a Microsoft sign-in still asks for the account's Shift authenticator code, or for enrollment where the
+            host requires MFA, as a password sign-in does. When false (the default), Microsoft sign-in skips Shift MFA.
+            A trusted tenant's <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.TrustedTenantSettings.SkipShiftMfa"/> overrides it for that tenant's sign-ins.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.TrustedTenants">
+            <summary>
+            Microsoft tenants (organizations) this host trusts with their own users. An account whose email is on one of a
+            tenant's <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.TrustedTenantSettings.Domains"/> signs in only with Microsoft through that tenant: no
+            password sign-in, password reset, password change, device sign-in, or sign-in through Google, a personal
+            Microsoft account or another tenant. The built-in administrator is never held to this. Empty (the default): none.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.TrustedTenantSettings">
+            <summary>A Microsoft tenant this host trusts, and the email domains whose accounts must sign in through it.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TrustedTenantSettings.TenantId">
+            <summary>The tenant's ID (a GUID), from its Entra ID overview. Never the personal-account tenant.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TrustedTenantSettings.Domains">
+            <summary>
+            The email domains, such as <c>example.com</c>, whose accounts sign in only through this tenant. Matched exactly
+            and in any case against the part after <c>@</c>; a subdomain is not matched. A domain belongs to one tenant only.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TrustedTenantSettings.SkipShiftMfa">
+            <summary>
+            The tenant enforces its own MFA, so its sign-ins are never asked for the Shift authenticator, whatever
+            <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.MicrosoftSignInSettings.RequireShiftMfa"/> and the host's MFA policy say. Default true.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings">
+            <summary>
+            Sign in with Google: a Google account whose email Google marks verified signs in to the existing account that has
+            the same email, and marks that email verified. No account is ever created this way.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings.Enabled">
+            <summary>Turns Google sign-in on for every account on this host. Off, the login screen shows no Google button.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings.ClientId">
+            <summary>The client ID of the host's Google OAuth client (a Web application client), ending in <c>.apps.googleusercontent.com</c>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings.ClientSecret">
+            <summary>That OAuth client's secret. Keep it in App Settings or Key Vault, never in a settings file.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings.RedirectUri">
+            <summary>
+            The absolute URL Google returns to, registered on the OAuth client. Defaults to this API's
+            <c>api/identity/v2/providers/google/callback</c> as the request reached it (HTTPS except on localhost); set it
+            when a proxy or custom domain makes that address differ from the registered one.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.GoogleSignInSettings.RequireShiftMfa">
+            <summary>
+            When true, a Google sign-in still asks for the account's Shift authenticator code, or for enrollment where the
+            host requires MFA, as a password sign-in does. When false (the default), Google sign-in skips Shift MFA.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.FactorProtectionSettings">
+            <summary>Shared by all authority instances. Keep old keys until their ciphertext has been replaced or expired.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.FactorProtectionSettings.Keys">
+            <summary>Key identifiers mapped to Base64-encoded, random 32-byte AES keys, supplied by the host.</summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.MfaSettingsModel">
+            <summary>
+            Multi-factor authentication policy (method-agnostic). Settings specific to a single second-factor
+            method live in their own nested model — e.g. <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.MfaSettingsModel.Totp"/> for authenticator-app codes.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.MfaSettingsModel.Totp">
+            <summary>TOTP (authenticator-app) method settings.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.SecuritySettingsModel.PasswordOnly">
+            <summary>
+            For legacy clients that cannot complete interactive steps. Login and refresh refuse accounts requiring
+            password change, an authenticator or MFA recovery. Does not change token lifetimes or authority policy.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TokenSettingsModel.AcceptedRSAPublicKeysBase64">
+            <summary>
+            Base64 PKCS#1 public keys whose access tokens stay accepted besides the signing key's, for rotating the key
+            without signing anyone out. Empty unless a rotation is under way.
+            </summary>
+        </member>
+        <member name="T:ShiftSoftware.ShiftIdentity.Core.Models.TotpSettingsModel">
+            <summary>
+            Settings for the TOTP (authenticator-app) second-factor method. Nested under <see cref="P:ShiftSoftware.ShiftIdentity.Core.Models.MfaSettingsModel.Totp"/>.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TotpSettingsModel.IssuerName">
+            <summary>
+            The name displayed on the user's authenticator app.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TotpSettingsModel.Digits">
+            <summary>
+            Don't change this value if there are enrolled users.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.Models.TotpSettingsModel.Period">
+            <summary>
+            Don't change this value if there are enrolled users.
+            </summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityConfiguration.Authority">
+            <summary>The identity authority; off unless the host enables it. See <see cref="T:ShiftSoftware.ShiftIdentity.Core.Models.AuthoritySettingsModel"/>.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityConfiguration.EmailVerificationRedirectUrl">
+            <summary>The absolute HTTP(S) destination after an explicit email verification succeeds. Never supplied by a link or caller.</summary>
+        </member>
+        <member name="P:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityConfiguration.EmailLogoUrl">
+            <summary>
+            The absolute HTTP(S) URL of the logo at the top of the verification and reset emails, or null for none. Mail
+            clients load it from there, so it must be publicly reachable, and a raster image (PNG or JPEG), since many
+            clients do not show SVG.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityFeatureLocking.GetLockedMessageKey(System.Type)">
+            <summary>
+            Returns the localization key for the "feature is locked" message when writes to <paramref name="entityType"/>
+            are currently locked, or <see langword="null"/> when the type isn't feature-lockable or its feature is unlocked.
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityHostingTypes.Internal">
+            <summary>
+            The Identity is Hosted Alongside an Existing App. Sharing the Server, UI, and the Database
+            </summary>
+        </member>
+        <member name="F:ShiftSoftware.ShiftIdentity.Core.ShiftIdentityHostingTypes.External">
+            <summary>
+            The Identity is Hosted as a Stand-Alone (External App). With it's own Server, UI, and Database
+            </summary>
+        </member>
+    </members>
+</doc>
