@@ -397,8 +397,23 @@ app.MapPost(""/auth/sign-out"", async (
 });")" />
     <p>
         Each refresh returns a <strong>new</strong> refresh token; the app saves it and forgets the old one. If an old
-        refresh token is used again later, someone has a copy of it, and the session ends. Two refreshes sent at the
-        same moment (two browser tabs) both get the same new token, so this never signs out an honest user.
+        refresh token is used again later, someone may have a copy of it, so the session ends and the person signs in
+        again. Two cases are allowed for:
+    </p>
+    <ul>
+        <li>
+            <strong>Two refreshes at the same moment</strong> (two browser tabs) both get the same new token. This holds
+            for 10 seconds.
+        </li>
+        <li>
+            <strong>An answer that never arrived</strong> (the connection dropped, the tab was closed). The app still has
+            the token from before, and can use it once more, even days later: it gets the same new token. This works
+            only while the new token has not been used, and not on two refreshes in a row.
+        </li>
+    </ul>
+    <p>
+        So a person who loses the answer on two refreshes in a row has to sign in again. The server cannot tell that
+        apart from a copied token.
     </p>
 </DocSection>
 
@@ -636,7 +651,9 @@ if (admission == AuthPasswordAdmission.Proven)
         </thead>
         <tbody>
             <tr><td><code>AccessTokenLifetime</code></td><td>15 minutes</td><td>How long an access token works.</td></tr>
-            <tr><td><code>RotateRefreshTokens</code></td><td>true</td><td>A new refresh token on every refresh, and an old one used again ends the session. Needs <code>RefreshTokenKey</code>.</td></tr>
+            <tr><td><code>RotateRefreshTokens</code></td><td>true</td><td>A new refresh token on every refresh, and an old one used again ends the session, apart from the two cases under <em>Refresh and sign out</em>. False: the same refresh token keeps working.</td></tr>
+            <tr><td><code>RefreshTokenKey</code></td><td>none, required</td><td>Signs the refresh tokens; at least 32 bytes, the same on every instance. Changing it signs every device out.</td></tr>
+            <tr><td><code>ReuseGraceWindow</code></td><td>10 seconds</td><td>How long the refresh token just replaced still works any number of times, for several tabs at once. With zero, people with several tabs open are signed out.</td></tr>
             <tr><td><code>RefreshTokenLifetime</code></td><td>30 days</td><td>How long one refresh token works; null for no limit.</td></tr>
             <tr><td><code>IdleTimeout</code></td><td>14 days</td><td>A device not used for this long is signed out; null for no limit.</td></tr>
             <tr><td><code>AbsoluteLifetime</code></td><td>90 days</td><td>A session ends this long after its sign-in, whatever it does; null for no limit.</td></tr>

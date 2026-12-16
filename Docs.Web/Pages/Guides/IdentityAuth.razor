@@ -110,8 +110,9 @@
                 </li>
                 <li>
                     The <strong>refresh token</strong> lives on the device and is used for one thing: getting a new access
-                    token (<code>RefreshAsync</code>). The database keeps only its hash, so a copy of the database
-                    contains no token anyone can use.
+                    token (<code>RefreshAsync</code>). It is a signed token that names the session and carries an ID of
+                    its own. The database keeps only the hash of that ID, so a copy of the database contains no token
+                    anyone can use.
                 </li>
             </ul>
         </li>
@@ -141,6 +142,8 @@ Console.WriteLine(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));")
     <p>
         Keep the secrets out of <code>appsettings.json</code>: leave them empty there, and put the real values in user
         secrets on your machine and in your hosting's configuration (for example Azure App Service settings).
+        <code>RefreshTokenKey</code> signs the refresh tokens. It is always required, and changing it signs every device
+        out.
     </p>
     <DocCodeBlock Language="json" Code="@(@"{
   ""Auth"": {

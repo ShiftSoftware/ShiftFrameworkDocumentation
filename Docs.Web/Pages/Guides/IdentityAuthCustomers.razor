@@ -423,6 +423,7 @@ builder.Services.AddSingleton(sp => new GoogleTokenClient(
     <DocCodeBlock Language="csharp" Code="@(@"var sessionOptions = new AuthSessionOptions<Member>
 {
     Issuer = issuer,
+    RefreshTokenKey = Convert.FromBase64String(builder.Configuration[""Auth:RefreshTokenKey""]!),
 
     // The same refresh token keeps working; nothing expires but the access token.
     RotateRefreshTokens = false,
@@ -445,8 +446,9 @@ public class OldRefreshTokens(OldTokenReader reader) : ILegacyRefreshTokens
 }")" />
     <p>
         From then on, an old token keeps working: the app sends it, gets a new access token, and keeps using the same
-        refresh token. Existing login rows need no change. If you turn rotation on later, the next refresh of an old
-        token gives the app a new token in the package's format, and the app uses that one from then on.
+        refresh token. A member who signs in again gets a token in the package's format. Existing login rows need no
+        change. If you turn rotation on later, the next refresh of an old token gives the app a new token in the
+        package's format, and the app uses that one from then on. Turning rotation on or off signs nobody out.
     </p>
 </DocSection>
 
