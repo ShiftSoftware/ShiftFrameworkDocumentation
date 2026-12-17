@@ -6,8 +6,6 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
-		<!-- Pull XML doc files from referenced NuGet packages into OutDir so XmlDocService can surface them. -->
-		<CopyDocumentationFilesFromPackages>true</CopyDocumentationFilesFromPackages>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -36,19 +34,21 @@
 
 	<!--
 	  CopyShiftFrameworkXmlDocs:
-	  After build, copy XML documentation files for Shift* assemblies from the build output
-	  into wwwroot/xmldocs/ so the WASM client's XmlDocService can fetch them at runtime
-	  to populate component parameter descriptions. XML doc files ship inside the NuGet
-	  package's lib/{tfm}/ folder and land in the build output automatically — we just
-	  need to surface them as static web assets.
+	  After build, copy XML documentation files for Shift* assemblies into wwwroot/xmldocs/
+	  so the WASM client's XmlDocService can fetch them at runtime to populate component
+	  parameter descriptions. They are taken from beside each referenced assembly (the
+	  project's output or the NuGet package's lib/{tfm}/ folder): a Blazor WebAssembly build
+	  does not put them in its own output.
 	-->
 	<Target Name="CopyShiftFrameworkXmlDocs" AfterTargets="Build" Condition="'$(RunDocsBuildHooks)' != 'false'">
 		<ItemGroup>
-			<ShiftXmlDocs Include="$(OutDir)ShiftSoftware.ShiftBlazor*.xml" />
-			<ShiftXmlDocs Include="$(OutDir)ShiftSoftware.ShiftEntity*.xml" />
-			<ShiftXmlDocs Include="$(OutDir)ShiftSoftware.ShiftIdentity*.xml" />
-			<ShiftXmlDocs Include="$(OutDir)ShiftSoftware.TypeAuth*.xml" />
+			<_ShiftReference Include="@(ReferencePath)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^ShiftSoftware\.(ShiftBlazor|ShiftEntity|ShiftIdentity|TypeAuth)'))" />
+			<ShiftXmlDocs Include="@(_ShiftReference->'%(RootDir)%(Directory)%(Filename).xml')" />
+			<_MissingShiftXmlDocs Include="@(ShiftXmlDocs)" Condition="!Exists('%(FullPath)')" />
+			<ShiftXmlDocs Remove="@(_MissingShiftXmlDocs)" />
 		</ItemGroup>
+		<Warning Text="No XML documentation files were found for the Shift Framework assemblies, so wwwroot/xmldocs was not refreshed." Condition="'@(ShiftXmlDocs)' == ''" />
+		<Warning Text="No XML documentation file beside these assemblies, so their copies in wwwroot/xmldocs were not refreshed: @(_MissingShiftXmlDocs->'%(Filename)', ', ')." Condition="'@(ShiftXmlDocs)' != '' and '@(_MissingShiftXmlDocs)' != ''" />
 		<Copy SourceFiles="@(ShiftXmlDocs)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\xmldocs\" SkipUnchangedFiles="true" Condition="'@(ShiftXmlDocs)' != ''" />
 	</Target>
 
