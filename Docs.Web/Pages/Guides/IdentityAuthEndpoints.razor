@@ -1,0 +1,564 @@
+@page "/guides/identity-auth-endpoints"
+
+<DocPageMeta Title="Ready-made sign-in endpoints"
+             Section="Guides"
+             Order="100"
+             Status="DocPageStatus.Draft"
+             Description="Add register, sign-in, codes, passwords, devices and authenticator apps to an API in a few lines with ShiftIdentity.Auth.AspNetCore, then change what you need: your own account fields, routes, single steps or whole endpoints."
+             Keywords="shiftidentity,auth,ShiftIdentity.Auth.AspNetCore,endpoints,minimal api,register,login,sign-in,refresh,logout,me,codes,password,forgot password,devices,sessions,mfa,authenticator,AddShiftAuthEndpoints,MapShiftAuthEndpoints,AuthAccount,Replace,ShiftMapper" />
+
+<DocSection Title="What you get">
+    <p>
+        <strong>ShiftIdentity.Auth.AspNetCore</strong> puts ready-made endpoints over
+        <a href="/guides/identity-auth">the sign-in building blocks</a>: register, sign in, refresh, sign out, the
+        signed-in account, codes by SMS or email, forgotten and changed passwords, the list of signed-in devices,
+        authenticator apps, and Google and Microsoft sign-in. It is like ASP.NET Identity's <code>MapIdentityApi</code>,
+        with every part open to change:
+    </p>
+    <ul>
+        <li>your own account class, with your own columns;</li>
+        <li>your own fields on the requests and answers, mapped by ShiftMapper with no mapping code;</li>
+        <li>your own prefix and routes, and whole groups of endpoints turned off;</li>
+        <li>one step of an endpoint changed, or the whole endpoint, still calling the package's code;</li>
+        <li>anything minimal APIs allow on one endpoint or on all of them: filters, rate limits, OpenAPI metadata.</li>
+    </ul>
+    <p>
+        Every answer is a ShiftEntity response, like the rest of your API. The package holds no security rule of its
+        own: the checks are in ShiftIdentity.Auth, so changing an endpoint never skips one.
+    </p>
+    <p>
+        Every piece of code on this page comes from the sample in the ShiftIdentity repository,
+        <code>samples/ShiftIdentity.Auth.Sample</code>: a customer API with a city and a language on each account, and
+        a Blazor app, <code>samples/ShiftIdentity.Auth.Sample.Web</code>, that uses every endpoint.
+    </p>
+</DocSection>
+
+<DocSection Title="1. Install">
+    <p>
+        Add <code>ShiftSoftware.ShiftIdentity.Auth.AspNetCore</code> to your API project. It brings
+        ShiftIdentity.Auth, ShiftEntity.Web and ShiftMapper with it.
+    </p>
+    <p>
+        When you add fields of your own to the requests or answers (section 7), also add
+        <code>ShiftSoftware.ShiftMapper</code> to the project directly. The package carries ShiftMapper's code
+        generator, which writes the maps of your types at build time, and a package that comes in only through another
+        one does not run its generator in your project.
+    </p>
+</DocSection>
+
+<DocSection Title="2. The account, the session and the DbContext">
+    <p>
+        The account derives from <code>AuthAccount&lt;T&gt;</code>, which brings the phone, the email, the password
+        and the rest of what signing in needs. Add your own columns; the package never reads them. A session is one
+        signed-in device.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary>The sample's account: the package's base class, with the phone, the email and the password, and its own columns.</summary>
+public class Customer : AuthAccount<Customer>
+{
+    // The sample's own columns: the package never reads them.
+    public string? City { get; set; }
+
+    public string PreferredLanguage { get; set; } = ""en"";
+
+    /// <summary>Set by the sample's staff. No request of a customer carries it, so a customer cannot change it.</summary>
+    public int CreditLimit { get; set; }
+}
+
+/// <summary>A signed-in device of a customer.</summary>
+public class CustomerSession : AuthSession<CustomerSession>;")" />
+    <p>
+        The DbContext derives from <code>ShiftDbContext</code>. You configure only your own columns: the package's
+        tables and the base class's columns are configured in <code>base.OnModelCreating</code>, because the
+        registration in the next section names the context.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary>The sample's one context: its accounts, and the package's tables, which the registration adds by itself.</summary>
+public class SampleDb(DbContextOptions<SampleDb> options) : ShiftDbContext(options)
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<CustomerSession> CustomerSessions => Set<CustomerSession>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // The package's tables and the base class's columns are configured in here.
+        base.OnModelCreating(modelBuilder);
+
+        // Only the sample's own columns are left.
+        modelBuilder.Entity<Customer>(x =>
+        {
+            x.Property(c => c.City).HasMaxLength(100);
+            x.Property(c => c.PreferredLanguage).HasMaxLength(10);
+        });
+    }
+}")" />
+    <p>
+        Create the tables with a migration, as for any change to your model:
+        <code>dotnet ef migrations add AuthEndpoints</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="3. Register">
+    <p>
+        Name the context, the account and the session once. Then say how people sign in: passwords are on by default;
+        codes, the authenticator and the providers are on once you configure them.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"// The ready-made auth endpoints: the context, the account and the session are named once, here. The package's tables go
+// into the context's model by themselves, and the endpoints work through a plain ShiftRepository for Customer, because
+// the sample has none of its own.
+builder.Services
+    .AddShiftAuthEndpoints<SampleDb, Customer, CustomerSession>(o =>
+    {
+        var settings = builder.Configuration.GetSection(""Auth"");
+
+        o.Sessions.Issuer = settings[""Issuer""] ?? """";
+        o.Sessions.RefreshTokenKey = Convert.FromBase64String(settings[""RefreshTokenKey""] ?? """");
+        o.SigningKeys.PrivateKeyBase64 = settings[""PrivateKey""] ?? """";
+
+        // Codes to sign in, to register and to set a forgotten password. The sample's sender writes them to the log. A
+        // customer proves their phone or email with one: until then their password does not sign in.
+        o.Codes.UsePhone<LogCodeSender>().UseEmail<LogCodeSender>();
+
+        // The client ID is the one the host's apps ask the provider for a token for. The one in the development settings
+        // belongs to nobody, so put a real one there to sign in.
+        o.Providers.Google.Enabled = true;
+        o.Providers.Google.ClientId = settings[""GoogleClientId""] ?? """";
+        o.Providers.Microsoft.Enabled = true;
+        o.Providers.Microsoft.ClientId = settings[""MicrosoftClientId""] ?? """";
+
+        // A customer can add an authenticator app, and signs in with its code after the password from then on. To change
+        // the key, add a second one, make it active, and keep this one for the secrets it encrypted.
+        o.Mfa.Enabled = true;
+        o.Mfa.AppName = ""ShiftIdentity.Auth sample"";
+        o.Mfa.ActiveKeyId = ""mfa-1"";
+        o.Mfa.Keys[""mfa-1""] = settings[""MfaKey""] ?? """";
+    })
+    // Each class takes the place of the package's endpoint it derives from.
+    .Replace<CustomerRegister>()
+    .Replace<CustomerSignIn>()
+    .Replace<CustomerMe>()
+    .Replace<CustomerUpdateMe>();")" />
+    <p>
+        The <code>Replace</code> calls are for the sample's own fields and steps (sections 7 and 8). Without them, the
+        package's endpoints run as they are.
+    </p>
+    <p>
+        The settings come from configuration. Keep the keys out of source control: in development, user secrets or
+        <code>appsettings.Development.json</code> outside the repository; elsewhere, the host's configuration.
+        <a href="/guides/identity-auth">Sign-in building blocks</a> explains each key and how to make one.
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Auth"": {
+    ""Issuer"": ""https://your-api.example.com"",
+    ""RefreshTokenKey"": ""(32 random bytes, base64)"",
+    ""MfaKey"": ""(32 random bytes, base64)"",
+    ""GoogleClientId"": ""(the client ID your app asks Google for a token for)"",
+    ""MicrosoftClientId"": ""(the same, for Microsoft)"",
+    ""PrivateKey"": ""(the RSA private key that signs the access tokens, base64)""
+  }
+}")" />
+    <p>
+        Codes need a sender. The sample's writes each code to the log, so a developer can read it there. A real one
+        sends an SMS or an email, and never logs the code.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class LogCodeSender(ILogger<LogCodeSender> logger) : IPhoneCodeProvider, IEmailCodeProvider
+{
+    public static readonly EventId CodeSent = new(1, nameof(CodeSent));
+
+    // The package makes the codes and checks them. This class only delivers.
+    public bool ChecksCodes => false;
+
+    public Task<bool> SendAsync(PhoneCodeMessage message, CancellationToken cancellationToken)
+    {
+        return Send(message.Purpose, message.Phone, message.Code);
+    }
+
+    public Task<bool> SendAsync(EmailCodeMessage message, CancellationToken cancellationToken)
+    {
+        return Send(message.Purpose, message.Email, message.Code);
+    }
+
+    private Task<bool> Send(string purpose, string to, string? code)
+    {
+        logger.LogInformation(CodeSent, ""Code {Code} to {To}, for {Purpose}."", code, to, purpose);
+
+        return Task.FromResult(true);
+    }
+}")" />
+</DocSection>
+
+<DocSection Title="4. Map">
+    <p>
+        Map the endpoints after <code>app.Build()</code>. With no options they are under <code>api/auth</code>, on the
+        routes in section 5. The sample moves them to <code>api/account</code> and renames two.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var auth = app.MapShiftAuthEndpoints<Customer, CustomerSession>(o =>
+{
+    o.Prefix = ""api/account"";
+
+    o.Routes[AuthEndpoints.Refresh] = ""token/refresh"";
+    o.Routes[AuthEndpoints.SignOut] = ""sign-out"";
+
+    // One endpoint, changed as any minimal API endpoint is.
+    o.Configure(AuthEndpoints.Register, x => x.WithSummary(""Registers a customer, with their city and language.""));
+});")" />
+    <p>
+        The call returns the group of endpoints, so a rule for all of them goes there, as on any minimal API group:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"auth.WithTags(""Account"").AddEndpointFilter(async (context, next) =>
+{
+    context.HttpContext.Response.Headers.CacheControl = ""no-store"";
+
+    return await next(context);
+});")" />
+</DocSection>
+
+<DocSection Title="5. The endpoints">
+    <p>
+        The routes are under the prefix. A group whose sign-in method is not configured is not mapped, and a group you
+        turn off answers 404.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Group</th><th>Endpoints</th><th>Mapped when</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Account</code></td>
+                <td>
+                    <code>POST register</code>, <code>POST login</code>, <code>POST login/password</code>,
+                    <code>POST login/mfa</code>, <code>POST refresh</code>, <code>POST logout</code>,
+                    <code>GET me</code>, <code>PUT me</code>
+                </td>
+                <td>
+                    Always, apart from <code>register</code> (passwords or codes are on), <code>login</code> and
+                    <code>login/password</code> (passwords are on) and <code>login/mfa</code> (the authenticator is on).
+                </td>
+            </tr>
+            <tr>
+                <td><code>Codes</code></td>
+                <td><code>POST codes/send</code>, <code>POST login/code</code></td>
+                <td>A phone or email sender is configured.</td>
+            </tr>
+            <tr>
+                <td><code>Password</code></td>
+                <td><code>POST password/forgot</code>, <code>POST password/reset</code>, <code>POST password/change</code></td>
+                <td>Passwords are on. Forgot and reset also need codes.</td>
+            </tr>
+            <tr>
+                <td><code>Sessions</code></td>
+                <td><code>GET sessions</code>, <code>POST sessions/sign-out</code>, <code>POST sessions/sign-out-others</code></td>
+                <td>Refresh tokens rotate (the default).</td>
+            </tr>
+            <tr>
+                <td><code>Mfa</code></td>
+                <td><code>GET mfa</code>, <code>POST mfa/setup</code>, <code>POST mfa/activate</code>, <code>POST mfa/turn-off</code></td>
+                <td>The authenticator is on.</td>
+            </tr>
+            <tr>
+                <td><code>Providers</code></td>
+                <td><code>POST providers/google</code>, <code>POST providers/microsoft</code></td>
+                <td>Each provider you turn on.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A group is turned off in the options of <code>MapShiftAuthEndpoints</code>, with the names in
+        <code>AuthEndpointGroups</code>; an endpoint's name for <code>Routes</code> and <code>Configure</code> is in
+        <code>AuthEndpoints</code>.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"o.Groups[AuthEndpointGroups.Providers] = false;")" />
+    <p>
+        A Google or Microsoft sign-in starts in the app: it signs the person in with the provider's own SDK, for the
+        client ID in your settings and with a nonce it makes for this sign-in. It sends the ID token and the nonce to
+        <code>providers/google</code> or <code>providers/microsoft</code>, and the answer is a sign-in like any other.
+    </p>
+</DocSection>
+
+<DocSection Title="6. The answers">
+    <p>
+        Every endpoint answers a <code>ShiftEntityResponse</code>. A success has the result in <code>Entity</code>. A
+        refusal has an HTTP status, a sentence for a person in <code>Message.Title</code>, and a fixed name for your
+        program in <code>Additional.Code</code>. Test the name, never the sentence.
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Message"": { ""Title"": ""The sign-in name or the password is wrong."" },
+  ""Additional"": { ""Code"": ""InvalidCredentials"" }
+}")" />
+    <p>
+        A refusal about one field names it the way ShiftEntity's validation does, so a ShiftBlazor form shows the text
+        under that field: the field is in <code>Message.SubMessages[0].For</code>, and its text in the message below
+        that one. A refusal to send a code says in <code>Additional.ResendAfter</code> when to ask again.
+    </p>
+    <p>
+        A sign-in that needs one more step is not a refusal. It answers <code>Step</code> 2 (a code of the
+        authenticator) or 3 (a new password), with no tokens and a <code>Pending</code> value. The app sends that value
+        with the code to <code>login/mfa</code>, or with the new password to <code>login/password</code>, and gets the
+        tokens from there. Step 1 is signed in.
+    </p>
+</DocSection>
+
+<DocSection Title="7. Your own fields">
+    <p>
+        Derive from the package's request and answer records and add your fields. They go between these types and your
+        account by name, with no mapping code. Only the fields you add are ever written to the account: the package's
+        own fields (phone, email, password, code) are its own, in both directions.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary>Register, with the sample's own fields beside the package's phone, email, password and code.</summary>
+public record CustomerRegisterRequest : RegisterRequest
+{
+    [MaxLength(100)]
+    public string? City { get; init; }
+
+    /// <summary>Left out, the customer gets the language of their browser or phone.</summary>
+    [MaxLength(10)]
+    public string? PreferredLanguage { get; init; }
+}
+
+/// <summary>What a customer may change on their own account: these fields and no others.</summary>
+public record CustomerUpdateRequest : UpdateAccountRequest
+{
+    [MaxLength(100)]
+    public string? City { get; init; }
+
+    [Required, MaxLength(10)]
+    public string? PreferredLanguage { get; init; }
+}
+
+/// <summary>The customer in every answer.</summary>
+public record CustomerProfile : AccountResponse
+{
+    public string? City { get; set; }
+
+    public string PreferredLanguage { get; set; } = """";
+
+    /// <summary>When the customer registered. The customer has it under another name, so <c>CustomerMapper</c> maps it.</summary>
+    public DateTimeOffset MemberSince { get; set; }
+}
+
+/// <summary><c>GET me</c> with the sample's fields.</summary>
+public class CustomerMe : MeEndpoint<Customer, CustomerSession, CustomerProfile>;
+
+/// <summary><c>PUT me</c>: it is there because the sample says here which fields a customer may change.</summary>
+public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, CustomerUpdateRequest, CustomerProfile>;")" />
+    <p>
+        Naming your types in an endpoint class, and that class in a <code>Replace</code> call (section 3), is all it
+        takes. <code>PUT me</code> maps nothing until you replace it: only you know which fields a person may change on
+        their own account.
+    </p>
+    <DocCallout Type="DocCalloutType.Warning">
+        Never put a column on a request that a person must not set. The sample's <code>Customer</code> has a
+        <code>CreditLimit</code>; no request has it, so no customer can change it.
+    </DocCallout>
+    <p>
+        A field with another name or another form than the account's is written in a mapper class. A map there
+        replaces the automatic one for its pair; every other pair stays automatic, and nothing registers the class.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerMapper : ShiftMapperBase
+{
+    public CustomerMapper()
+    {
+        // City and PreferredLanguage still go by name. The package keeps its own fields to itself in this map too.
+        CreateMap<Customer, CustomerProfile>()
+            .ForMember(x => x.MemberSince, x => x.MapFrom(c => c.CreateDate));
+    }
+}")" />
+</DocSection>
+
+<DocSection Title="8. Change one step, or a whole endpoint">
+    <p>
+        Each endpoint is a class with small steps you can override: <code>CheckAsync</code> runs first, and an
+        endpoint that writes the account has <code>FillAccountAsync</code>, after the request's fields went onto the
+        account and before it is saved. The rest of the endpoint, every check included, stays the package's. The class
+        is created for each request, so it takes any service you registered.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerRegister(IConfiguration settings)
+    : RegisterEndpoint<Customer, CustomerSession, CustomerRegisterRequest, CustomerProfile>
+{
+    private static readonly string[] Languages = [""en"", ""ku"", ""ar""];
+
+    /// <summary>Runs first. A refusal here leaves no account, and the code the customer was sent still works later.</summary>
+    protected override Task CheckAsync(CustomerRegisterRequest request, AuthEndpointContext context)
+    {
+        if (!settings.GetValue(""Sample:RegistrationOpen"", true))
+        {
+            // Any status, message and code of the host's own.
+            throw new ShiftEntityException(
+                new Message(""New accounts are closed for now.""),
+                StatusCodes.Status403Forbidden,
+                new() { [""Code""] = ""RegistrationClosed"" });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Runs after the request's fields went onto the customer, and before the customer is saved.</summary>
+    protected override Task FillAccountAsync(CustomerRegisterRequest request, Customer account, AuthEndpointContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.PreferredLanguage))
+            account.PreferredLanguage = LanguageOf(context.HttpContext.Request.GetTypedHeaders());
+
+        return Task.CompletedTask;
+    }
+
+    // The first language the customer's device asks for that the sample has.
+    private static string LanguageOf(RequestHeaders headers)
+    {
+        var asked = headers.AcceptLanguage
+            .OrderByDescending(x => x.Quality ?? 1)
+            .Select(x => x.Value.ToString().Split('-')[0].ToLowerInvariant());
+
+        return asked.FirstOrDefault(Languages.Contains) ?? Languages[0];
+    }
+}")" />
+    <p>
+        For what no step covers, override <code>HandleAsync</code> and call the base. A refusal is a
+        <code>ShiftEntityException</code>, with the code in its <code>AdditionalData</code>.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerSignIn(ILogger<CustomerSignIn> logger) : SignInEndpoint<Customer, CustomerSession>
+{
+    public override async Task<AuthEndpointResult<SignInResponse>> HandleAsync(SignInRequest request, AuthEndpointContext context)
+    {
+        AuthEndpointResult<SignInResponse> result;
+
+        try
+        {
+            result = await base.HandleAsync(request, context);
+        }
+        catch (ShiftEntityException refusal)
+        {
+            // Who tried is left out: a log is read by more people than the accounts are.
+            logger.LogWarning(""A sign-in was refused: {Code}."", refusal.AdditionalData?.GetValueOrDefault(AuthFailure.CodeKey));
+
+            throw;
+        }
+
+        if (result.Body.Entity?.Step == SignInStep.SignedIn)
+            result.Body.Message = new Message(""Welcome back."");
+
+        return result;
+    }
+}")" />
+</DocSection>
+
+<DocSection Title="9. An endpoint of your own">
+    <p>
+        Your own endpoints go on the same group, as ordinary minimal API endpoints over the same services. The sample
+        adds one that signs out every device of the customer, this one too:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public static class SignOutEverywhere
+{
+    /// <summary><c>POST sessions/sign-out-all</c>: ends every session of the customer, this device's too.</summary>
+    public static void MapSignOutEverywhere(this RouteGroupBuilder auth)
+    {
+        auth.MapPost(""sessions/sign-out-all"", HandleAsync)
+            .RequireAuthorization()
+            .Produces<ShiftEntityResponse<AuthNoResponse>>();
+    }
+
+    private static async Task<IResult> HandleAsync(
+        ClaimsPrincipal user,
+        AuthSessions<CustomerSession, Customer> sessions,
+        CancellationToken cancellationToken)
+    {
+        // An access token is good for some minutes after its session ended. One that was signed out may not act on the rest.
+        if (user.AccountID() is not { } accountID
+            || user.SessionID() is not { } sessionID
+            || !await sessions.IsLiveAsync(accountID, sessionID, cancellationToken))
+        {
+            return Results.Unauthorized();
+        }
+
+        await sessions.RevokeAllAsync(accountID, SessionRevokeReason.SignedOutEverywhere, cancellationToken);
+
+        return Results.Ok(new ShiftEntityResponse<AuthNoResponse>());
+    }
+}")" />
+    <DocCodeBlock Language="csharp" Code="@(@"auth.MapSignOutEverywhere();")" />
+</DocSection>
+
+<DocSection Title="10. The app">
+    <p>
+        The sample's Blazor app, <code>samples/ShiftIdentity.Auth.Sample.Web</code>, has a page for each endpoint. It
+        knows the API only by its addresses and its JSON, so an app in any language does the same. What it does that
+        every app needs:
+    </p>
+    <ul>
+        <li>It keeps the tokens a sign-in answers, and sends the access token with each call that needs one.</li>
+        <li>
+            It renews the tokens shortly before the access token runs out, and once more when a call is refused with
+            401, because the session may have ended on another device.
+        </li>
+        <li>
+            Only a 401 from <code>refresh</code> signs the device out. A busy server or a lost connection does not: the
+            same refresh token works later.
+        </li>
+        <li>
+            A refresh token works once, so two tabs or two calls must not send the same one. The app renews under a lock
+            and reads the stored tokens again inside it.
+        </li>
+    </ul>
+    <DocCodeBlock Language="csharp" Code="@(@"// A call with the access token. The API can refuse one before its time, because the session has ended: a refresh then
+// either gets a new one or finds out that there is no session any more.
+private async Task<Answer<T>> SignedInAsync<T>(HttpMethod method, string route, object? body = null)
+{
+    var tokens = await TokensAsync();
+
+    if (tokens.Entity is not { } current)
+        return tokens.Refused<T>();
+
+    var answer = await SendAsync<T>(method, route, body, current.AccessToken);
+
+    if (answer.Status != HttpStatusCode.Unauthorized)
+        return answer;
+
+    tokens = await TokensAsync(refused: current.AccessToken);
+
+    return tokens.Entity is { } renewed
+        ? await SendAsync<T>(method, route, body, renewed.AccessToken)
+        : tokens.Refused<T>();
+}
+
+private async Task<Answer<SessionTokens>> TokensAsync(string? refused = null)
+{
+    if (await storage.ReadAsync() is { } tokens && IsGood(tokens, refused))
+        return Good(tokens);
+
+    return await storage.LockedAsync(() => CurrentTokensAsync(refused));
+}
+
+// The stored tokens, renewed when they have run out. The caller has the lock: another tab may have renewed them while
+// this one waited for it, so they are read again here.
+private async Task<Answer<SessionTokens>> CurrentTokensAsync(string? refused = null)
+{
+    if (await storage.ReadAsync() is not { } tokens)
+    {
+        // Signed out in another tab.
+        state.Changed();
+
+        return Answer<SessionTokens>.SignedOut();
+    }
+
+    if (IsGood(tokens, refused))
+        return Good(tokens);
+
+    var answer = await PostAsync<SessionTokens>(""token/refresh"", new { tokens.RefreshToken });
+
+    if (answer.Entity is { } renewed)
+        await storage.WriteAsync(renewed);
+
+    // Only this says the session is over. When the API is busy or cannot be reached, the same token works later.
+    if (answer.Status == HttpStatusCode.Unauthorized)
+        await EndAsync();
+
+    return answer;
+}")" />
+</DocSection>
+
+<DocSection Title="Run the sample">
+    <p>
+        The sample runs on SQL Server Express (<code>localhost\sqlexpress</code>) and creates its database when it
+        starts. Run <code>ShiftIdentity.Auth.Sample</code> and open <code>http://localhost:5181</code>: the app is
+        there, and the API reference is at <code>/scalar</code>. Register with a phone number; the code is in the
+        console.
+    </p>
+</DocSection>
