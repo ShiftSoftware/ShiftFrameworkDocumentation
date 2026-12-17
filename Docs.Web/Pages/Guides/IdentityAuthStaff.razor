@@ -656,6 +656,7 @@ if (admission == AuthPasswordAdmission.Proven)
             <tr><td><code>AccessTokenLifetime</code></td><td>15 minutes</td><td>How long an access token works.</td></tr>
             <tr><td><code>RotateRefreshTokens</code></td><td>true</td><td>A new refresh token on every refresh, and an old one used again ends the session, apart from the two cases under <em>Refresh and sign out</em>. False: the same refresh token keeps working.</td></tr>
             <tr><td><code>RefreshTokenKey</code></td><td>none, required</td><td>Signs the refresh tokens; at least 32 bytes, the same on every instance. Changing it signs every device out.</td></tr>
+            <tr><td><code>RefreshTokenFormat</code></td><td>the package's own</td><td>How the refresh tokens look: the signature, the issuer and audience, and the claim that holds the account. Set it only when your app already gives out signed refresh tokens with a session ID (<code>sid</code>) and a token ID (<code>jti</code>). Changing it signs every device out.</td></tr>
             <tr><td><code>ReuseGraceWindow</code></td><td>10 seconds</td><td>How long the refresh token just replaced still works any number of times, for several tabs at once. With zero, people with several tabs open are signed out.</td></tr>
             <tr><td><code>RefreshTokenLifetime</code></td><td>30 days</td><td>How long one refresh token works; null for no limit.</td></tr>
             <tr><td><code>IdleTimeout</code></td><td>14 days</td><td>A device not used for this long is signed out; null for no limit.</td></tr>
