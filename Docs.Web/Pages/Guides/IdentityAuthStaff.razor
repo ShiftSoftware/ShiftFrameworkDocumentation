@@ -450,20 +450,23 @@ app.MapDelete(""/me/devices/{id:long}"", [Authorize] async (
     return Results.NoContent();
 });
 
-app.MapPost(""/me/sign-out-others"", [Authorize] async (
-    ClaimsPrincipal user,
+app.MapPost(""/me/sign-out-others"", async (
+    RefreshRequest request,
     AuthSessions<EmployeeSession, Employee> sessions,
     CancellationToken ct) =>
 {
-    var (accountID, sessionID) = Who(user);
-
-    var result = await sessions.SignOutOthersAsync(accountID, sessionID, ct);
+    var result = await sessions.SignOutOthersAsync(request.RefreshToken, ct);
 
     // This device gets new tokens too, so a copy of it (an app restored from a backup) is signed out as well.
     return result.Status == AuthSignOutOthersStatus.SignedOutOthers
         ? Results.Ok(result.Tokens)
         : Results.Unauthorized();
 });")" />
+    <p>
+        Signing out the other devices is a refresh that also ends every other session. The app sends its refresh token,
+        which names the employee and this device, and saves the new tokens from the answer. The rules in step 8 for an old
+        refresh token apply here too.
+    </p>
 </DocSection>
 
 <DocSection Title="10. Change the password">
