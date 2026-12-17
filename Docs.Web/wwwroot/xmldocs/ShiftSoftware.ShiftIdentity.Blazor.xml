@@ -45,6 +45,13 @@
         <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.GetTokenAsync">
             <summary>Returns the stored token, renewing ordinary sessions when missing or within ten seconds of expiry.</summary>
         </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.LogOutAsync">
+            <summary>
+            Logs out: removes the saved session, then asks the Identity host to end this device, so its refresh token stops
+            working at once. The host is asked best effort and for a few seconds at most; the browser is signed out either way.
+            A host that keeps no device list (refresh tokens are not rotated) has nothing to end, and the token expires as before.
+            </summary>
+        </member>
         <member name="M:ShiftSoftware.ShiftIdentity.Blazor.IdentitySession.RenewAsync">
             <summary>Renews through the same single-flight and storage-generation checks as refresh on read.</summary>
         </member>
@@ -138,6 +145,33 @@
         </member>
         <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.DenyDeviceAuthorizationAsync(System.String)">
             <summary>Refuses the device that shows <paramref name="userCode"/>. The device stops asking with that code.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ReadDevicesAsync(System.String,System.String)">
+            <summary>
+            The devices the signed-in account is signed in on, or <paramref name="userKey"/>'s for an operator who can read
+            users. <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SignedInDevicesRead"/>, or a refusal: <see cref="F:ShiftSoftware.ShiftIdentity.Core.Authentication.AuthenticationFailure.Unavailable"/> also when
+            the host keeps no device list.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.SignOutDeviceAsync(System.String,System.Int64)">
+            <summary>Signs out one of the signed-in account's own devices. <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DevicesSignedOut"/> on success.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.SignOutOtherDevicesAsync(System.String,System.String)">
+            <summary>
+            Signs out every other device of the signed-in account. The host needs this device's refresh token too, of the same
+            stored session as the access token. This device gets new tokens, which replace the stored ones; the answer is
+            <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.SessionIssued"/>. When another tab logged out, signed in or renewed the session meanwhile, what it left
+            stored stays.
+            </summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.SignOutUserDeviceAsync(System.String,System.String,System.Int64)">
+            <summary>An administrator signs out one device of the user with this encoded key. <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DevicesSignedOut"/> on success.</summary>
+        </member>
+        <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.SignOutUserEverywhereAsync(System.String,System.String)">
+            <summary>
+            An administrator signs the user with this encoded key out everywhere: every device ends, and no token issued
+            before works past its expiry. <see cref="T:ShiftSoftware.ShiftIdentity.Core.Authentication.DevicesSignedOut"/> on success.
+            </summary>
         </member>
         <member name="M:ShiftSoftware.ShiftIdentity.Blazor.Services.AuthenticationFlow.ReadProvidersAsync">
             <summary>

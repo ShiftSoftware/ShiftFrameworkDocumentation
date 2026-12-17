@@ -427,6 +427,14 @@
             the key to tell "saved" from "saved, but" without reading text.
             </summary>
         </member>
+        <member name="T:ShiftSoftware.ShiftEntity.Model.Validation.IShiftEntityValidatable">
+            <summary>
+            A request body that ShiftEntity's minimal API validation checks: every argument of an endpoint that implements it is
+            validated with its DataAnnotations before the handler runs, and a failure answers 400 with the same
+            <see cref="T:ShiftSoftware.ShiftEntity.Model.ShiftEntityResponse`1"/> body the controller pipeline produces. Every view and upsert DTO implements it;
+            any other request type opts in by implementing it too.
+            </summary>
+        </member>
         <member name="T:ShiftSoftware.ShiftEntity.Model.Validation.IValidationValueWrapper">
             <summary>
             A DTO member value that wraps the value its validation attributes describe.
