@@ -5,7 +5,7 @@
              Order="100"
              Status="DocPageStatus.Draft"
              Description="Add register, sign-in, codes, passwords, devices and authenticator apps to an API in a few lines with ShiftIdentity.Auth.AspNetCore, then change what you need: your own account fields, routes, single steps or whole endpoints."
-             Keywords="shiftidentity,auth,ShiftIdentity.Auth.AspNetCore,endpoints,minimal api,register,login,sign-in,refresh,logout,me,codes,password,forgot password,devices,sessions,mfa,authenticator,AddShiftAuthEndpoints,MapShiftAuthEndpoints,AuthAccount,Replace,ShiftMapper" />
+             Keywords="shiftidentity,auth,ShiftIdentity.Auth.AspNetCore,endpoints,minimal api,register,login,sign-in,refresh,logout,me,codes,password,forgot password,devices,sessions,mfa,authenticator,AddShiftAuthEndpoints,MapShiftAuthEndpoints,AuthAccount,Replace,ShiftMapper,localization,languages,Accept-Language,LocalizationResource,ShiftAuthLocalizer" />
 
 <DocSection Title="What you get">
     <p>
@@ -20,7 +20,8 @@
         <li>your own fields on the requests and answers, mapped by ShiftMapper with no mapping code;</li>
         <li>your own prefix and routes, and whole groups of endpoints turned off;</li>
         <li>one step of an endpoint changed, or the whole endpoint, still calling the package's code;</li>
-        <li>anything minimal APIs allow on one endpoint or on all of them: filters, rate limits, OpenAPI metadata.</li>
+        <li>anything minimal APIs allow on one endpoint or on all of them: filters, rate limits, OpenAPI metadata;</li>
+        <li>answers in the language the request asks for, with your own texts and languages before the package's.</li>
     </ul>
     <p>
         Every answer is a ShiftEntity response, like the rest of your API. The package holds no security rule of its
@@ -131,6 +132,10 @@ builder.Services
         o.Mfa.AppName = ""ShiftIdentity.Auth sample"";
         o.Mfa.ActiveKeyId = ""mfa-1"";
         o.Mfa.Keys[""mfa-1""] = settings[""MfaKey""] ?? """";
+
+        // The answers are in the language the request asks for. The sample's own texts come first; the rest are the
+        // package's, in English, Arabic, Kurdish and Russian.
+        o.LocalizationResource = typeof(SampleTexts);
     })
     // Each class takes the place of the package's endpoint it derives from.
     .Replace<CustomerRegister>()
@@ -297,7 +302,72 @@ builder.Services
     </p>
 </DocSection>
 
-<DocSection Title="7. Your own fields">
+<DocSection Title="7. The answers in the person's language">
+    <p>
+        Every text of an answer is in the language the request asks for in its <code>Accept-Language</code> header: the
+        refusals, the field errors with the fields' names, and the messages your own endpoint classes set. The package
+        has English, Arabic, Kurdish and Russian, from ShiftSoftwareLocalization. <code>Additional.Code</code> never
+        changes, so an app that acts on the code works in every language.
+    </p>
+    <p>You choose the languages the API serves, with ASP.NET Core's request localization:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"// The language of each answer comes from the request's Accept-Language header: English unless it asks for another.
+app.UseRequestLocalization(o =>
+{
+    string[] languages = [""en"", ""ar-IQ"", ""ku-IQ"", ""ru""];
+
+    o.SetDefaultCulture(""en"");
+    o.AddSupportedCultures(languages);
+    o.AddSupportedUICultures(languages);
+    o.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+});")" />
+    <p>
+        Your own texts come first. Set <code>LocalizationResource</code> in the options (the sample's line is in step 3)
+        to a class with a resx of the same name in the same folder, or to the class Visual Studio writes for a resx:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary>
+/// The sample's own texts for the endpoints' answers, looked up before the package's: SampleTexts.resx changes one of the
+/// package's English texts and adds the sample's (its welcome, its closed registration and its fields' names), SampleTexts.ar-IQ.resx gives the
+/// sample's in Arabic. Every other text, and every other language, is the package's.
+/// </summary>
+public class SampleTexts;")" />
+    <p>
+        The keys are the package's English texts, and a field's name for a field. The sample changes one of the
+        package's texts and adds its own:
+    </p>
+    <MudSimpleTable Dense="true" Bordered="true" Class="mb-4">
+        <thead>
+            <tr><th>Key</th><th>SampleTexts.resx</th><th>SampleTexts.ar-IQ.resx</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>The sign-in name or the password is wrong.</td><td>The phone, the email or the password is wrong.</td><td></td></tr>
+            <tr><td>Welcome back.</td><td>Welcome back.</td><td>أهلاً بعودتك.</td></tr>
+            <tr><td>City</td><td>City</td><td>المدينة</td></tr>
+            <tr><td>PreferredLanguage</td><td>Preferred language</td><td>اللغة المفضلة</td></tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A text is looked up in your resource and then in the package's, one language at a time from the most specific.
+        So the sample's English change leaves the package's Arabic in place, and a language you add needs only the texts
+        you have: the rest are the package's English. A class without texts stops the API when it maps the endpoints.
+    </p>
+    <p>
+        A field error is the package's sentence for the common checks (<code>Required</code>, <code>MaxLength</code>,
+        <code>MinLength</code>, <code>StringLength</code>, <code>EmailAddress</code>, <code>Phone</code>,
+        <code>Range</code>), with the field's name in the request's language. A text you write on an attribute
+        yourself, such as <code>[Required(ErrorMessage = "Tell us your city.")]</code>, is looked up in your resource as
+        written.
+    </p>
+    <p>
+        Your own texts go through the same lookup: take <code>ShiftAuthLocalizer</code> from the services and say
+        <code>localizer["Welcome back."]</code>, as the sample's <code>CustomerSignIn</code> does (step 9). It looks in
+        your resource first and then in the package's, so a refusal of your own can reuse one of the package's texts and
+        get its four languages. <code>AuthFailure.Exception</code> and <code>AuthEndpointResult.Failed</code> answer the
+        text as you give it, so give them the localizer's text. The package's own refusals are already in the request's
+        language when your code catches one: act on <code>Additional.Code</code>, never on the text.
+    </p>
+</DocSection>
+
+<DocSection Title="8. Your own fields">
     <p>
         Derive from the package's request and answer records and add your fields. They go between these types and your
         account by name, with no mapping code. Only the fields you add are ever written to the account: the package's
@@ -364,14 +434,14 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
 }")" />
 </DocSection>
 
-<DocSection Title="8. Change one step, or a whole endpoint">
+<DocSection Title="9. Change one step, or a whole endpoint">
     <p>
         Each endpoint is a class with small steps you can override: <code>CheckAsync</code> runs first, and an
         endpoint that writes the account has <code>FillAccountAsync</code>, after the request's fields went onto the
         account and before it is saved. The rest of the endpoint, every check included, stays the package's. The class
         is created for each request, so it takes any service you registered.
     </p>
-    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerRegister(IConfiguration settings)
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerRegister(IConfiguration settings, ShiftAuthLocalizer localizer)
     : RegisterEndpoint<Customer, CustomerSession, CustomerRegisterRequest, CustomerProfile>
 {
     private static readonly string[] Languages = [""en"", ""ku"", ""ar""];
@@ -381,9 +451,9 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
     {
         if (!settings.GetValue(""Sample:RegistrationOpen"", true))
         {
-            // Any status, message and code of the host's own.
+            // Any status, message and code of the host's own, the message in the customer's language.
             throw new ShiftEntityException(
-                new Message(""New accounts are closed for now.""),
+                new Message(localizer[""New accounts are closed for now.""]),
                 StatusCodes.Status403Forbidden,
                 new() { [""Code""] = ""RegistrationClosed"" });
         }
@@ -414,7 +484,7 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
         For what no step covers, override <code>HandleAsync</code> and call the base. A refusal is a
         <code>ShiftEntityException</code>, with the code in its <code>AdditionalData</code>.
     </p>
-    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerSignIn(ILogger<CustomerSignIn> logger) : SignInEndpoint<Customer, CustomerSession>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerSignIn(ILogger<CustomerSignIn> logger, ShiftAuthLocalizer localizer) : SignInEndpoint<Customer, CustomerSession>
 {
     public override async Task<AuthEndpointResult<SignInResponse>> HandleAsync(SignInRequest request, AuthEndpointContext context)
     {
@@ -433,14 +503,14 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
         }
 
         if (result.Body.Entity?.Step == SignInStep.SignedIn)
-            result.Body.Message = new Message(""Welcome back."");
+            result.Body.Message = new Message(localizer[""Welcome back.""]);
 
         return result;
     }
 }")" />
 </DocSection>
 
-<DocSection Title="9. An endpoint of your own">
+<DocSection Title="10. An endpoint of your own">
     <p>
         Your own endpoints go on the same group, as ordinary minimal API endpoints over the same services. The sample
         adds one that signs out every device of the customer, this one too:
@@ -476,7 +546,7 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
     <DocCodeBlock Language="csharp" Code="@(@"auth.MapSignOutEverywhere();")" />
 </DocSection>
 
-<DocSection Title="10. The app">
+<DocSection Title="11. The app">
     <p>
         The sample's Blazor app, <code>samples/ShiftIdentity.Auth.Sample.Web</code>, has a page for each endpoint. It
         knows the API only by its addresses and its JSON, so an app in any language does the same. What it does that
