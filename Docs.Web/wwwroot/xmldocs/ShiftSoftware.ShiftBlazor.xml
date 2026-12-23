@@ -848,11 +848,15 @@
             Set this to true to run the action straight away, without a confirmation dialog.
             </summary>
         </member>
-        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DisableConfirmByTypingCount">
+        <member name="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.ConfirmByTypingCountFrom">
             <summary>
-            By default the confirmation dialog asks the user to type the number of selected items in English
-            words (for example "three" for 3 items) and keeps the confirm button disabled until it matches.
-            Set this to true to show the dialog with only the confirm and cancel buttons.
+            When this many items or more are selected, the confirmation dialog also asks the user to type the
+            number of selected items in English words (for example "three" for 3 items) and keeps the confirm
+            button disabled until it matches. It guards against running an action on a large selection, or on
+            "select all", by mistake.
+            For example 2 asks for 2 items and more, but not for 1. 1 asks for every selection.
+            Null (the default) or 0 never asks: the dialog has only the confirm and cancel buttons.
+            With "select all" the count is the total number of rows the list's filter matches.
             Has no effect when <see cref="P:ShiftSoftware.ShiftBlazor.Components.ActionButton`1.DisableConfirm"/> is true.
             </summary>
         </member>

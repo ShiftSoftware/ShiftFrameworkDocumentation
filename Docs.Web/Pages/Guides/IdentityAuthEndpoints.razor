@@ -294,6 +294,24 @@ builder.Services
         under that field: the field is in <code>Message.SubMessages[0].For</code>, and its text in the message below
         that one. A refusal to send a code says in <code>Additional.ResendAfter</code> when to ask again.
     </p>
+    <p>The HTTP statuses are the ones ShiftIdentity's own sign-in answers, so one client can read both:</p>
+    <ul>
+        <li><code>200</code>: done, or one more step is needed. <code>202</code>: a code was asked for.</li>
+        <li>
+            <code>400</code>: refused, whatever the reason. The name says which. A signed-in call whose access token is
+            missing or has run out answers <code>SessionUnknown</code>, and one whose session has ended
+            <code>SessionEnded</code>: renew the tokens and send the call again.
+        </li>
+        <li><code>409</code>: the account changed meanwhile. The same request may work.</li>
+        <li>
+            <code>503</code>: not now. A store or the message provider did not answer, or your API held the renewal. The
+            same request may work later.
+        </li>
+    </ul>
+    <p>
+        An endpoint of your own beside them answers what you make it answer. With <code>RequireAuthorization()</code>
+        that is ASP.NET Core's 401 for a missing token.
+    </p>
     <p>
         A sign-in that needs one more step is not a refusal. It answers <code>Step</code> 2 (a code of the
         authenticator) or 3 (a new password), with no tokens and a <code>Pending</code> value. The app sends that value
@@ -556,11 +574,12 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
         <li>It keeps the tokens a sign-in answers, and sends the access token with each call that needs one.</li>
         <li>
             It renews the tokens shortly before the access token runs out, and once more when a call is refused with
-            401, because the session may have ended on another device.
+            <code>SessionUnknown</code> or <code>SessionEnded</code>, because the session may have ended on another
+            device.
         </li>
         <li>
-            Only a 401 from <code>refresh</code> signs the device out. A busy server or a lost connection does not: the
-            same refresh token works later.
+            Only <code>SessionUnknown</code> or <code>SessionEnded</code> from <code>refresh</code> signs the device out. A
+            busy server or a lost connection does not: the same refresh token works later.
         </li>
         <li>
             A refresh token works once, so two tabs or two calls must not send the same one. The app renews under a lock
@@ -568,7 +587,8 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
         </li>
     </ul>
     <DocCodeBlock Language="csharp" Code="@(@"// A call with the access token. The API can refuse one before its time, because the session has ended: a refresh then
-// either gets a new one or finds out that there is no session any more.
+// either gets a new one or finds out that there is no session any more. The ready-made endpoints say so with a code,
+// and the sample's own endpoint with ASP.NET Core's 401.
 private async Task<Answer<T>> SignedInAsync<T>(HttpMethod method, string route, object? body = null)
 {
     var tokens = await TokensAsync();
@@ -578,7 +598,7 @@ private async Task<Answer<T>> SignedInAsync<T>(HttpMethod method, string route, 
 
     var answer = await SendAsync<T>(method, route, body, current.AccessToken);
 
-    if (answer.Status != HttpStatusCode.Unauthorized)
+    if (answer.Status != HttpStatusCode.Unauthorized && !SaysSignInAgain(answer))
         return answer;
 
     tokens = await TokensAsync(refused: current.AccessToken);
@@ -617,11 +637,13 @@ private async Task<Answer<SessionTokens>> CurrentTokensAsync(string? refused = n
         await storage.WriteAsync(renewed);
 
     // Only this says the session is over. When the API is busy or cannot be reached, the same token works later.
-    if (answer.Status == HttpStatusCode.Unauthorized)
+    if (SaysSignInAgain(answer))
         await EndAsync();
 
     return answer;
-}")" />
+}
+
+private static bool SaysSignInAgain(Answer answer) => answer.Code is ""SessionUnknown"" or ""SessionEnded"";")" />
 </DocSection>
 
 <DocSection Title="Run the sample">
