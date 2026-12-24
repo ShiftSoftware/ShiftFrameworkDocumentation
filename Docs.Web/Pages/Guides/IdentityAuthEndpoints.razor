@@ -141,10 +141,12 @@ builder.Services
     .Replace<CustomerRegister>()
     .Replace<CustomerSignIn>()
     .Replace<CustomerMe>()
-    .Replace<CustomerUpdateMe>();")" />
+    .Replace<CustomerUpdateMe>()
+    // One of the sample's own, for a signed-in customer.
+    .Add<SignOutEverywhere>(""SignOutEverywhere"", AuthEndpointGroups.Sessions, ""POST"", ""sessions/sign-out-all"", signedIn: true);")" />
     <p>
-        The <code>Replace</code> calls are for the sample's own fields and steps (sections 7 and 8). Without them, the
-        package's endpoints run as they are.
+        The <code>Replace</code> calls are for the sample's own fields and steps (sections 8 and 9), and <code>Add</code>
+        for an endpoint of its own (section 10). Without them, the package's endpoints run as they are.
     </p>
     <p>
         The settings come from configuration. Keep the keys out of source control: in development, user secrets or
@@ -267,11 +269,18 @@ builder.Services
         </tbody>
     </MudSimpleTable>
     <p>
-        A group is turned off in the options of <code>MapShiftAuthEndpoints</code>, with the names in
-        <code>AuthEndpointGroups</code>; an endpoint's name for <code>Routes</code> and <code>Configure</code> is in
+        A group, or one endpoint, is turned off in the options of <code>MapShiftAuthEndpoints</code>, and answers 404.
+        The groups' names are in <code>AuthEndpointGroups</code>, and the endpoints' names in
         <code>AuthEndpoints</code>.
     </p>
-    <DocCodeBlock Language="csharp" Code="@(@"o.Groups[AuthEndpointGroups.Providers] = false;")" />
+    <DocCodeBlock Language="csharp" Code="@(@"o.Groups[AuthEndpointGroups.Providers] = false;
+o.Endpoints[AuthEndpoints.Register] = false;")" />
+    <p>
+        <code>Configure</code> changes one endpoint as any minimal API endpoint is changed. With an authorization policy
+        it is for some callers only: here, only your administrators make accounts. The policy is yours, and so is its
+        answer: ASP.NET Core's 401 or 403.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"o.Configure(AuthEndpoints.Register, x => x.RequireAuthorization(""Administrators""));")" />
     <p>
         A Google or Microsoft sign-in starts in the app: it signs the person in with the provider's own SDK, for the
         client ID in your settings and with a nonce it makes for this sign-in. It sends the ID token and the nonce to
@@ -302,6 +311,10 @@ builder.Services
             missing or has run out answers <code>SessionUnknown</code>, and one whose session has ended
             <code>SessionEnded</code>: renew the tokens and send the call again.
         </li>
+        <li>
+            <code>401</code>: the <code>Pending</code> value of a sign-in's next step has run out or was used
+            (<code>StepExpired</code>). Start the sign-in again.
+        </li>
         <li><code>409</code>: the account changed meanwhile. The same request may work.</li>
         <li>
             <code>503</code>: not now. A store or the message provider did not answer, or your API held the renewal. The
@@ -309,8 +322,9 @@ builder.Services
         </li>
     </ul>
     <p>
-        An endpoint of your own beside them answers what you make it answer. With <code>RequireAuthorization()</code>
-        that is ASP.NET Core's 401 for a missing token.
+        If your clients already read another body, set <code>AnswerFormat</code> in the options to a class on
+        <code>IAuthAnswerFormat</code>. It writes every answer of these endpoints, and the statuses stay the same.
+        ShiftIdentity's own sign-in keeps its answers this way.
     </p>
     <p>
         A sign-in that needs one more step is not a refusal. It answers <code>Step</code> 2 (a code of the
@@ -530,38 +544,34 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
 
 <DocSection Title="10. An endpoint of your own">
     <p>
-        Your own endpoints go on the same group, as ordinary minimal API endpoints over the same services. The sample
-        adds one that signs out every device of the customer, this one too:
+        An endpoint of your own is a class like the package's: it answers and refuses as they do, and has a name, a
+        group and a route for the options. Add it on the registration (section 3), with <code>signedIn: true</code>
+        when it is for a signed-in account: a call without a good access token is then refused before your class runs.
+        The sample adds one that signs out every device of the customer, this one too:
     </p>
-    <DocCodeBlock Language="csharp" Code="@(@"public static class SignOutEverywhere
+    <DocCodeBlock Language="csharp" Code="@(@"public class SignOutEverywhere(AuthSessions<CustomerSession, Customer> sessions, ShiftAuthLocalizer localizer)
+    : AuthEndpoint<AuthNoRequest, AuthNoResponse>
 {
-    /// <summary><c>POST sessions/sign-out-all</c>: ends every session of the customer, this device's too.</summary>
-    public static void MapSignOutEverywhere(this RouteGroupBuilder auth)
-    {
-        auth.MapPost(""sessions/sign-out-all"", HandleAsync)
-            .RequireAuthorization()
-            .Produces<ShiftEntityResponse<AuthNoResponse>>();
-    }
-
-    private static async Task<IResult> HandleAsync(
-        ClaimsPrincipal user,
-        AuthSessions<CustomerSession, Customer> sessions,
-        CancellationToken cancellationToken)
+    public override async Task<AuthEndpointResult<AuthNoResponse>> HandleAsync(AuthNoRequest request, AuthEndpointContext context)
     {
         // An access token is good for some minutes after its session ended. One that was signed out may not act on the rest.
-        if (user.AccountID() is not { } accountID
-            || user.SessionID() is not { } sessionID
-            || !await sessions.IsLiveAsync(accountID, sessionID, cancellationToken))
+        if (context.User.AccountID() is not { } accountID
+            || context.User.SessionID() is not { } sessionID
+            || !await sessions.IsLiveAsync(accountID, sessionID, context.CancellationToken))
         {
-            return Results.Unauthorized();
+            throw AuthFailure.Exception(400, AuthResultCode.SessionEnded, localizer[""The session has ended. Sign in again.""]);
         }
 
-        await sessions.RevokeAllAsync(accountID, SessionRevokeReason.SignedOutEverywhere, cancellationToken);
+        await sessions.RevokeAllAsync(accountID, SessionRevokeReason.SignedOutEverywhere, context.CancellationToken);
 
-        return Results.Ok(new ShiftEntityResponse<AuthNoResponse>());
+        return new();
     }
 }")" />
-    <DocCodeBlock Language="csharp" Code="@(@"auth.MapSignOutEverywhere();")" />
+    <p>
+        Any other minimal API endpoint can go on the group that <code>MapShiftAuthEndpoints</code> returns. It answers
+        what you make it answer: with <code>RequireAuthorization()</code>, that is ASP.NET Core's 401 for a missing
+        token.
+    </p>
 </DocSection>
 
 <DocSection Title="11. The app">
@@ -587,8 +597,7 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
         </li>
     </ul>
     <DocCodeBlock Language="csharp" Code="@(@"// A call with the access token. The API can refuse one before its time, because the session has ended: a refresh then
-// either gets a new one or finds out that there is no session any more. The ready-made endpoints say so with a code,
-// and the sample's own endpoint with ASP.NET Core's 401.
+// either gets a new one or finds out that there is no session any more.
 private async Task<Answer<T>> SignedInAsync<T>(HttpMethod method, string route, object? body = null)
 {
     var tokens = await TokensAsync();
@@ -598,7 +607,7 @@ private async Task<Answer<T>> SignedInAsync<T>(HttpMethod method, string route, 
 
     var answer = await SendAsync<T>(method, route, body, current.AccessToken);
 
-    if (answer.Status != HttpStatusCode.Unauthorized && !SaysSignInAgain(answer))
+    if (!SaysSignInAgain(answer))
         return answer;
 
     tokens = await TokensAsync(refused: current.AccessToken);
