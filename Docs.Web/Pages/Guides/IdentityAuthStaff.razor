@@ -290,7 +290,12 @@ builder.Services.AddAuthorization();")" />
         return Results.StatusCode(StatusCodes.Status429TooManyRequests);
 
     if (start.Status == AuthPasswordSignInStatus.NotFound)
+    {
+        // The work of a wrong password, so the time of the answer does not say which logins exist.
+        AuthPasswordSignIn.CheckNoAccount(request.Password);
+
         return Results.Unauthorized();
+    }
 
     // 2. Check the password. Hashing is slow on purpose, so it runs before anything is locked.
     var read = await db.Employees.AsNoTracking().SingleAsync(x => x.ID == start.AccountID, ct);

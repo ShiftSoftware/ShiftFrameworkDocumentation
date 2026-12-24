@@ -20,13 +20,14 @@
         <li>your own fields on the requests and answers, mapped by ShiftMapper with no mapping code;</li>
         <li>your own prefix and routes, and whole groups of endpoints turned off;</li>
         <li>one step of an endpoint changed, or the whole endpoint, still calling the package's code;</li>
+        <li>one step of the sign-in logic changed, for every endpoint that runs it;</li>
         <li>anything minimal APIs allow on one endpoint or on all of them: filters, rate limits, OpenAPI metadata;</li>
         <li>answers in the language the request asks for, with your own texts and languages before the package's.</li>
     </ul>
     <p>
         The requests, the answers and the status codes are the ones of ShiftIdentity's own sign-in, so a client written
-        for one works with the other. The package holds no security rule of its own: the checks are in
-        ShiftIdentity.Auth, so changing an endpoint never skips one.
+        for one works with the other. Both run the same sign-in logic, which is in ShiftIdentity.Auth, so changing an
+        endpoint does not skip its checks.
     </p>
     <p>
         Every piece of code on this page comes from the sample in the ShiftIdentity repository,
@@ -624,6 +625,60 @@ public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, Cust
         return result;
     }
 }")" />
+    <h3>Change a step of the sign-in logic</h3>
+    <p>
+        An endpoint class changes one address. What several addresses do is in a <strong>flow</strong>, a class of
+        ShiftIdentity.Auth with small steps you can override too. The order of the steps stays, and so do the checks of
+        the steps you leave alone. The sample logs a wrong authenticator code, whichever endpoint it was sent to:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerAuthenticatorFlow(AuthAuthenticator authenticator, AuthProofBudget budget, ILogger<CustomerAuthenticatorFlow> logger)
+    : AuthAuthenticatorFlow(authenticator, budget)
+{
+    /// <summary>Runs after the wrong code was counted. The endpoint refuses it whatever happens here.</summary>
+    protected override void OnWrongCode(IAuthenticatorState state)
+    {
+        logger.LogWarning(""Customer {CustomerID} gave a wrong authenticator code."", state.AccountID);
+    }
+}")" />
+    <p>Register it as the flow it derives from, before or after <code>AddShiftAuthEndpoints</code>:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"// One step of the sign-in logic itself, for every endpoint that runs it.
+builder.Services.AddScoped<AuthAuthenticatorFlow, CustomerAuthenticatorFlow>();")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Flow</th><th>What it does</th><th>Steps you can override</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>AuthAuthenticatorFlow</code></td>
+                <td>Takes a code of the authenticator, on every endpoint that asks for one, and turns the authenticator off</td>
+                <td><code>HasUsedAttempts</code>, <code>OnWrongCode</code>, <code>ClearAttempts</code>, <code>Remove</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthRefreshFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Renews a session with its refresh token</td>
+                <td><code>Read</code>, <code>RenewAsync</code>, <code>RefreshExpiredAsync</code>, <code>RefreshWithoutSessionAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthSignOutFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Signs this device out</td>
+                <td><code>Read</code>, <code>EndAsync</code>, <code>SignOutWithoutSessionAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthDevicesFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Signs out one device, or every other one</td>
+                <td><code>Read</code>, <code>EndAsync</code>, <code>EndOthersAsync</code>, <code>SignOutOthersWithoutSessionAsync</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The password step of <code>login</code> is a flow as well, but it is not registered: change the sign-in in its
+        endpoint class. <code>CheckAsync</code> runs before the password is checked, and <code>CanSignInAsync</code> after
+        it was right.
+    </p>
+    <DocCallout Type="DocCalloutType.Warning">
+        <code>HasUsedAttempts</code> and <code>ClearAttempts</code> are what stops someone from guessing codes. Add to
+        them, and keep the call of the base.
+    </DocCallout>
 </DocSection>
 
 <DocSection Title="10. An endpoint of your own">
