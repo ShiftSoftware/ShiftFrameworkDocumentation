@@ -650,8 +650,13 @@ builder.Services.AddScoped<AuthAuthenticatorFlow, CustomerAuthenticatorFlow>();"
         <tbody>
             <tr>
                 <td><code>AuthAuthenticatorFlow</code></td>
-                <td>Takes a code of the authenticator, on every endpoint that asks for one, and turns the authenticator off</td>
-                <td><code>HasUsedAttempts</code>, <code>OnWrongCode</code>, <code>ClearAttempts</code>, <code>Remove</code></td>
+                <td>Takes a code of the authenticator, on every endpoint that asks for one, makes a new authenticator the account's with its first code, and turns the authenticator off</td>
+                <td><code>HasUsedAttempts</code>, <code>OnWrongCode</code>, <code>OnWrongFirstCode</code>, <code>ClearAttempts</code>, <code>Remove</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswordChangeFlow</code></td>
+                <td>Takes the current password, for a password change and for a first authenticator, and sets the new password of a change</td>
+                <td><code>IsLocked</code>, <code>OnWrongPassword</code>, <code>Upgrade</code>, <code>ClearAttempts</code></td>
             </tr>
             <tr>
                 <td><code>AuthRefreshFlow&lt;TAccount, TSession&gt;</code></td>
