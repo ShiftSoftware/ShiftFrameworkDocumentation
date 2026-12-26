@@ -5,7 +5,7 @@
              Order="100"
              Status="DocPageStatus.Draft"
              Description="Add register, sign-in, codes, passwords, devices, authenticator apps and screens without a keyboard to an API in a few lines with ShiftIdentity.Auth.AspNetCore, then change what you need: your own account fields, routes, single steps or whole endpoints."
-             Keywords="shiftidentity,auth,ShiftIdentity.Auth.AspNetCore,endpoints,minimal api,register,login,sign-in,refresh,logout,me,codes,password,forgot password,devices,sessions,mfa,authenticator,device sign-in,TV,screen,kiosk,QR code,RFC 8628,AddShiftAuthEndpoints,MapShiftAuthEndpoints,AuthAccount,Replace,ShiftMapper,localization,languages,Accept-Language,LocalizationResource,ShiftAuthLocalizer" />
+             Keywords="shiftidentity,auth,ShiftIdentity.Auth.AspNetCore,endpoints,minimal api,register,login,sign-in,refresh,logout,me,codes,password,forgot password,devices,sessions,mfa,authenticator,device sign-in,TV,screen,kiosk,QR code,RFC 8628,redirect,callback,OAuth,OpenID Connect,ClientSecret,ReturnUri,AddShiftAuthEndpoints,MapShiftAuthEndpoints,AuthAccount,Replace,ShiftMapper,localization,languages,Accept-Language,LocalizationResource,ShiftAuthLocalizer" />
 
 <DocSection Title="What you get">
     <p>
@@ -121,12 +121,18 @@ builder.Services
         // customer proves their phone or email with one: until then their password does not sign in.
         o.Codes.UsePhone<LogCodeSender>().UseEmail<LogCodeSender>();
 
-        // The client ID is the one the host's apps ask the provider for a token for. The one in the development settings
-        // belongs to nobody, so put a real one there to sign in.
+        // An app that has the provider's own SDK sends the ID token it got for the client ID. The sample's UI is in a browser,
+        // which goes to the provider and comes back (Redirect): that takes the client's secret and the page to come back to. The
+        // clients in the development settings belong to nobody, so set your own to sign in, the secrets with user secrets.
+        o.Providers.ReturnUri = settings[""SignInPage""] ?? """";
         o.Providers.Google.Enabled = true;
         o.Providers.Google.ClientId = settings[""GoogleClientId""] ?? """";
+        o.Providers.Google.ClientSecret = settings[""GoogleClientSecret""] ?? """";
+        o.Providers.Google.Redirect = true;
         o.Providers.Microsoft.Enabled = true;
         o.Providers.Microsoft.ClientId = settings[""MicrosoftClientId""] ?? """";
+        o.Providers.Microsoft.ClientSecret = settings[""MicrosoftClientSecret""] ?? """";
+        o.Providers.Microsoft.Redirect = true;
 
         // A customer can add an authenticator app, and signs in with its code after the password from then on. To change
         // the key, add a second one, make it active, and keep this one for the secrets it encrypted.
@@ -167,8 +173,11 @@ builder.Services
     ""Issuer"": ""https://your-api.example.com"",
     ""RefreshTokenKey"": ""(32 random bytes, base64)"",
     ""MfaKey"": ""(32 random bytes, base64)"",
-    ""GoogleClientId"": ""(the client ID your app asks Google for a token for)"",
-    ""MicrosoftClientId"": ""(the same, for Microsoft)"",
+    ""SignInPage"": ""https://your-app.example.com/sign-in"",
+    ""GoogleClientId"": ""(your client ID at Google)"",
+    ""GoogleClientSecret"": ""(its secret, for a sign-in in the browser)"",
+    ""MicrosoftClientId"": ""(your client ID at Microsoft)"",
+    ""MicrosoftClientSecret"": ""(its secret, for a sign-in in the browser)"",
     ""DevicePage"": ""https://your-app.example.com/device"",
     ""PrivateKey"": ""(the RSA private key that signs the access tokens, base64)""
   }
@@ -272,8 +281,12 @@ auth.WithTags(""Account"");")" />
             </tr>
             <tr>
                 <td><code>Providers</code></td>
-                <td><code>POST providers/google</code>, <code>POST providers/microsoft</code></td>
-                <td>Each provider you turn on.</td>
+                <td>
+                    <code>POST providers/google</code>, <code>POST providers/microsoft</code>,
+                    <code>POST providers/{provider}/start</code>, <code>GET providers/{provider}/callback</code>,
+                    <code>POST providers/{provider}/complete</code>
+                </td>
+                <td>Each provider you turn on. The last three also need <code>Redirect</code> on that provider (section 12).</td>
             </tr>
             <tr>
                 <td><code>Devices</code></td>
@@ -299,9 +312,10 @@ o.Endpoints[AuthEndpoints.Register] = false;")" />
     </p>
     <DocCodeBlock Language="csharp" Code="@(@"o.Configure(AuthEndpoints.Register, x => x.RequireAuthorization(""Administrators""));")" />
     <p>
-        A Google or Microsoft sign-in starts in the app: it signs the person in with the provider's own SDK, for the
-        client ID in your settings and with a nonce it makes for this sign-in. It sends the ID token and the nonce to
-        <code>providers/google</code> or <code>providers/microsoft</code>, and the answer is a sign-in like any other.
+        An app that has the provider's own SDK, such as a phone app, signs the person in with it, for the client ID in
+        your settings and with a nonce it makes for this sign-in. It sends the ID token and the nonce to
+        <code>providers/google</code> or <code>providers/microsoft</code>, and the answer is a sign-in like any other. An
+        app in the browser goes to the provider and comes back: section 12.
     </p>
 </DocSection>
 
@@ -853,7 +867,120 @@ private async Task<Outcome> WaitAsync(ScreenCodes shown)
     <DocCodeBlock Language="csharp" Code="@(@"await AuthDeviceSignIns.DeleteExpiredAsync(db, DateTimeOffset.UtcNow.AddDays(-1), ct);")" />
 </DocSection>
 
-<DocSection Title="12. The app">
+<DocSection Title="12. Google and Microsoft in the browser">
+    <p>
+        A web app sends the browser to Google or Microsoft, where the person signs in, and the browser comes back. Turn it on
+        for each provider, as the sample does in section 3:
+    </p>
+    <ul>
+        <li><code>Redirect = true</code> and the client's <code>ClientSecret</code>, on the provider.</li>
+        <li>
+            <code>Providers.ReturnUri</code>: the page of your app the browser ends on. It is one fixed address, so nobody can
+            have a sign-in sent to a page of their own.
+        </li>
+        <li>
+            <code>RedirectUri</code>, only when a proxy changes your API's address: the address you registered at the provider.
+        </li>
+    </ul>
+    <h3>At the provider</h3>
+    <p>
+        Make a client of the kind <em>Web application</em> at Google, or an app registration with the platform <em>Web</em> at
+        Microsoft. Register the address of the callback, with your own prefix and routes:
+        <code>https://your-api.example.com/api/auth/providers/google/callback</code>, and the same with
+        <code>microsoft</code>. Both take <code>http://localhost</code> for development.
+    </p>
+    <p>
+        Microsoft says that the email of a work or school account is verified only when you add the optional claim
+        <code>xms_edov</code> to the ID token. Without it, such a person never reaches an account you already have by its email.
+    </p>
+    <h3>The steps</h3>
+    <ol>
+        <li>
+            The app sends its <code>CodeChallenge</code> to <code>providers/google/start</code>, keeps the verifier in the tab, and
+            opens the <code>Url</code> of the answer in the browser.
+        </li>
+        <li>The person signs in, and Google sends the browser to <code>providers/google/callback</code>.</li>
+        <li>
+            The API sends the browser on to your page, with <code>#google=</code> and a handle, or with <code>#google-error=</code>
+            and the name of a failure. What is after the <code>#</code> never reaches a server.
+        </li>
+        <li>
+            The page sends the handle and the verifier to <code>providers/google/complete</code>. The answer is a sign-in like any
+            other: a session, or the next step.
+        </li>
+    </ol>
+    <DocCodeBlock Language="csharp" Code="@(@"public async Task<Answer<ProviderRedirect>> StartProviderAsync(string provider, string? returnTo)
+{
+    var verifier = NewVerifier();
+    var answer = await PostAsync<ProviderRedirect>($""providers/{provider}/start"", new { CodeChallenge = ChallengeOf(verifier) });
+
+    if (answer.Succeeded)
+        await storage.KeepStartedAsync(new(provider, verifier, returnTo));
+
+    return answer;
+}
+
+public async Task<Answer<Progress>> CompleteProviderAsync(StartedSignIn started, string handle)
+{
+    return await SignedInWithAsync(started.Verifier, PostAsync<Progress>($""providers/{started.Provider}/complete"", new
+    {
+        Handle = handle,
+        CodeVerifier = started.Verifier,
+        DeviceID = await storage.DeviceIDAsync(),
+    }));
+}")" />
+    <p>The sign-in page looks at its own address when it opens:</p>
+    <DocCodeBlock Language="csharp" Code="@(@"// The browser may be back from Google or Microsoft, with what they said in the fragment of the address.
+protected override async Task OnInitializedAsync()
+{
+    if (ProviderReturn.Of(Navigation.Uri) is not { } returned)
+        return;
+
+    var started = await Account.TakeStartedAsync();
+
+    askedBefore = started?.ReturnTo;
+
+    // Out of the address and of the browser's history.
+    Navigation.NavigateTo(""sign-in"", replace: true);
+
+    if (returned.Handle is { } handle && started?.Provider == returned.Provider)
+        await ContinueAsync(Account.CompleteProviderAsync(started, handle));
+    else
+        answer = Answer<Progress>.Say(WhyNot(returned));
+}")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Failure</th><th>What happened</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>InvalidGrant</code></td><td>The person cancelled, or the answer is not one to this sign-in.</td></tr>
+            <tr><td><code>Expired</code></td><td>More than 10 minutes passed at the provider.</td></tr>
+            <tr><td><code>Unavailable</code></td><td>The provider could not be reached. The reason is in your API's log.</td></tr>
+            <tr><td><code>AttemptsExhausted</code></td><td>Too many sign-ins came back to one address (<code>Throttle.ProviderReturnsPerAddress</code>).</td></tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCallout Type="DocCalloutType.Note">
+        A secret the provider does not accept looks like <code>InvalidGrant</code> too. When every sign-in fails that way, check
+        <code>ClientSecret</code> first: secrets expire.
+    </DocCallout>
+    <h3>Whose account it is</h3>
+    <p>
+        It is found when the app completes: the account the person signed in to with this provider before, else the one with the
+        email the provider verified, else a new one. Set <code>Providers.CreateAccounts = false</code> to refuse people you do not
+        know. An account with an authenticator is asked for its code, unless <code>Providers.RequireMfa</code> is false.
+    </p>
+    <p>
+        To ask a new person for your own fields, derive the request from <code>CompleteProviderSignInRequest</code> and the
+        endpoint from <code>CompleteProviderSignInEndpoint&lt;TAccount, TSession, TRequest&gt;</code>, and set them in
+        <code>FillAccountAsync</code> (section 9).
+    </p>
+    <p>
+        The handle works for 5 minutes and only with the verifier of the tab that started. Within that time the same tab can send
+        it again.
+    </p>
+</DocSection>
+
+<DocSection Title="13. The app">
     <p>
         The sample's Blazor app, <code>samples/ShiftIdentity.Auth.Sample.Web</code>, has a page for each endpoint. It
         knows the API only by its addresses and its JSON, so an app in any language does the same. What it does that
@@ -951,4 +1078,11 @@ private async Task<Answer<StoredTokens>> CurrentTokensAsync(string? refused = nu
         console. To sign in a screen, open <code>/screen</code> in a private window, and the address it shows in the window
         you are signed in with.
     </p>
+    <p>
+        Google and Microsoft need clients of your own: those in the development settings belong to nobody. Register
+        <code>http://localhost:5181/api/account/providers/google/callback</code>, and keep the secret out of the repository:
+    </p>
+    <DocCodeBlock Language="bash" Code="@(@"cd samples/ShiftIdentity.Auth.Sample
+dotnet user-secrets set ""Auth:GoogleClientId"" ""(your client ID)""
+dotnet user-secrets set ""Auth:GoogleClientSecret"" ""(your client secret)""")" />
 </DocSection>
