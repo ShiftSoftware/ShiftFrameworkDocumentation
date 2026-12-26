@@ -1,0 +1,197 @@
+@page "/authentication/how-it-works"
+
+<DocPageMeta Title="How signing in works"
+             Section="Authentication"
+             Order="30"
+             Status="DocPageStatus.Draft"
+             Description="Access and refresh tokens, a session for each device, the steps a sign-in can ask for, what signs a device out, and the keys."
+             Keywords="authentication,access token,refresh token,session,device,rotation,security version,verifier,code challenge,handle,PKCE,signing key,lifetime,claims,sid" />
+
+<DocSection Title="Two tokens">
+    <p>
+        A sign-in answers two tokens:
+    </p>
+    <ul>
+        <li>The <strong>access token</strong> goes with every request, as <code>Authorization: Bearer</code>. It lasts
+        15 minutes. Any API can check it with the public key, without a database.</li>
+        <li>The <strong>refresh token</strong> stays on the device and is used for one thing: getting new tokens. The
+        database keeps only a hash of its ID, so a copy of the database holds no token anyone can use.</li>
+    </ul>
+    <p>
+        The access token is a signed JWT (RS256) with these claims, and the ones you add with
+        <code>o.Sessions.Claims</code>:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Claim</th><th>What it is</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>sub</code></td>
+                <td>The account's ID, as in the database. <code>User.AccountID()</code> reads it.</td>
+            </tr>
+            <tr>
+                <td><code>sid</code></td>
+                <td>The session's ID. <code>User.SessionID()</code> reads it.</td>
+            </tr>
+            <tr>
+                <td><code>jti</code></td>
+                <td>The token's own ID.</td>
+            </tr>
+            <tr>
+                <td><code>iss</code>, <code>aud</code></td>
+                <td>Your issuer, and the audience when you set one.</td>
+            </tr>
+            <tr>
+                <td><code>iat</code>, <code>nbf</code>, <code>exp</code></td>
+                <td>When it was issued, from when and until when it works.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="A session for each device">
+    <p>
+        Every sign-in makes a <strong>session</strong>: a row with the account, the device, when it signed in and when
+        it was last seen. The person sees them as a list of devices and signs one out, all the others, or every one.
+    </p>
+    <p>
+        When the app sends a <code>DeviceID</code> of its own, a new sign-in on the same device replaces its old
+        session, so a device is in the list once.
+    </p>
+    <h3>Refresh tokens work once</h3>
+    <p>
+        Each refresh answers a new refresh token, and the old one stops working. If somebody copied a token, the copy
+        and the device cannot both go on: a token that is used again ends the session.
+    </p>
+    <p>
+        Phones lose connections, so one lost answer is forgiven. The token just replaced works for 10 more seconds, for
+        requests sent at the same moment, and once after that when the new one was never used.
+    </p>
+    <h3>What ends a session</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>What happened</th><th>Then</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Signed out, on this device or from the list</td>
+                <td>Its refresh token stops working at once.</td>
+            </tr>
+            <tr>
+                <td>A new password, another authenticator, or the authenticator turned off</td>
+                <td>Every other device is signed out. This one gets new tokens in the answer.</td>
+            </tr>
+            <tr>
+                <td>The account is blocked or deleted</td>
+                <td>The next refresh is refused.</td>
+            </tr>
+            <tr>
+                <td>Not used for 14 days, or 90 days old</td>
+                <td>The next refresh is refused.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        An access token that was already given out works until it runs out, at most 15 minutes later. The ready-made
+        endpoints do not wait for that: they check that the session is still live on every call. Do the same in your own
+        endpoints for something sensitive:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"if (!await sessions.IsLiveAsync(accountID, sessionID, cancellationToken))
+    return Results.Unauthorized();")" />
+    <h3>Sign an account out everywhere</h3>
+    <p>
+        Each account has a <strong>security version</strong>, and a session remembers the one it started with. Raising
+        it signs every device out. The package raises it itself when a password or an authenticator changes. To do it
+        yourself, use <code>AuthSessions.RevokeAllAsync</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="Steps">
+    <p>
+        Some things take more than one request: a sign-in that also needs a code of the authenticator, a password
+        change, a new authenticator. Two values tie the requests together:
+    </p>
+    <ul>
+        <li>The app makes a random <strong>verifier</strong> (32 bytes, Base64Url) and sends its
+        <strong>challenge</strong>, the SHA-256 of the verifier in Base64Url, in the first request.</li>
+        <li>The server answers a <strong>handle</strong>, which stands for the step that is waiting.</li>
+    </ul>
+    <p>
+        The next request sends both: the handle in <code>Authorization: Operation (the handle)</code>, and the verifier
+        in the body. A handle that somebody saw on its way is useless without the verifier, which never left the app.
+    </p>
+    <DocCodeBlock Language="text" Code="@(@"POST login            { Username, Password, CodeChallenge }
+  <- challenge        { Step: 0, Handle, ExpiresAt }
+
+POST login/mfa        Authorization: Operation (the handle)
+                      { Code, CodeVerifier }
+  <- session          { Token, RefreshToken, ... }")" />
+    <p>
+        The handle holds the step itself, encrypted under your key, so your database stores nothing for a sign-in that
+        nobody finishes. It stops working after 5 minutes (10 for an authenticator), and as soon as the account's
+        password or authenticator changes.
+    </p>
+    <DocCallout Type="DocCalloutType.Tip">
+        Always send a challenge at a sign-in, also when most accounts need no second step: the app cannot know before
+        the answer.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Wrong attempts">
+    <p>
+        Three limits work together:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Limit</th><th>Default</th><th>Counts</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>For an account</td>
+                <td>10 in 15 minutes</td>
+                <td>Wrong passwords and wrong codes together. After that even the right one is refused until the time is
+                over.</td>
+            </tr>
+            <tr>
+                <td>For a sign-in name</td>
+                <td>10 in 15 minutes</td>
+                <td>Every attempt, also for a name no account has, so the refusal says nothing about it.</td>
+            </tr>
+            <tr>
+                <td>For an address</td>
+                <td>100 in 15 minutes</td>
+                <td>Every sign-in from one IP address, for any name.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A wrong name and a wrong password get the same answer after the same time.
+    </p>
+</DocSection>
+
+<DocSection Title="The keys">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Key</th><th>What it does</th><th>If it changes</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>SigningKeys.PrivateKeyBase64</code></td>
+                <td>Signs the access tokens. Its public half checks them.</td>
+                <td>Access tokens are refused until the next refresh, unless you <a
+                href="/authentication/going-live#change-the-signing-key">rotate it</a>.</td>
+            </tr>
+            <tr>
+                <td><code>Sessions.RefreshTokenKey</code></td>
+                <td>Signs the refresh tokens. The keys for handles, codes and counters are made from it.</td>
+                <td><strong>Every device is signed out.</strong></td>
+            </tr>
+            <tr>
+                <td><code>Mfa.Keys</code></td>
+                <td>Encrypts the secrets of the authenticators in the database.</td>
+                <td>Accounts whose key is gone cannot sign in. Add a new key beside the old one instead.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>

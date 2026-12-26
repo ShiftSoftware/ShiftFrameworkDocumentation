@@ -1,0 +1,169 @@
+@page "/authentication/overview"
+
+<DocPageMeta Title="Overview"
+             Section="Authentication"
+             Order="10"
+             Status="DocPageStatus.Draft"
+             Description="Sign people in with accounts of your own. What the ShiftIdentity.Auth packages do, which one you need, and where to read on."
+             Keywords="authentication,auth,sign-in,login,ShiftIdentity.Auth,ShiftIdentity.Auth.AspNetCore,ShiftIdentity.Auth.Validation,packages,overview,which package" />
+
+<DocSection Title="What they are">
+    <p>
+        The <strong>ShiftIdentity.Auth</strong> packages sign people in to your app, with your own account table in your
+        own database. They are what ShiftIdentity itself runs on. You get:
+    </p>
+    <ul>
+        <li>register, sign in, refresh and sign out, with a session for each device;</li>
+        <li>passwords, and one-time codes by SMS or email;</li>
+        <li>authenticator apps (the six-digit codes), as a second step after the password;</li>
+        <li>Google and Microsoft;</li>
+        <li>signing in a TV or another screen with a code from a phone;</li>
+        <li>limits on wrong attempts, and answers that do not tell a stranger which accounts exist.</li>
+    </ul>
+    <DocCallout Type="DocCalloutType.Note">
+        If your app hosts ShiftIdentity (the template's internal identity) or signs in through one, your staff already
+        have all of this. These packages are for an app with accounts of its own, such as its customers.
+    </DocCallout>
+    <DocCallout Type="DocCalloutType.Note">
+        Signing in a screen, and Google and Microsoft in the browser, come with the first framework release after
+        2026.12.24.1.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="The packages">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Package</th><th>What it is</th><th>Install it in</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>ShiftSoftware.ShiftIdentity.Auth.AspNetCore</code></td>
+                <td>Ready-made endpoints. You write an account class and some settings.</td>
+                <td>The API that signs people in. <strong>Start here.</strong></td>
+            </tr>
+            <tr>
+                <td><code>ShiftSoftware.ShiftIdentity.Auth</code></td>
+                <td>The building blocks under the endpoints: sessions, codes, passwords, authenticators, providers. You
+                write the endpoints.</td>
+                <td>The API that signs people in, when the endpoints do not fit.</td>
+            </tr>
+            <tr>
+                <td><code>ShiftSoftware.ShiftIdentity.Auth.Validation</code></td>
+                <td>Checks the access tokens. It needs the public key and no database.</td>
+                <td>Every other API that accepts the tokens.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Each one brings the next with it, so you install only one in each project.
+    </p>
+</DocSection>
+
+<DocSection Title="Which one do I need?">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>You want</th><th>Use</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Sign-in for your customers, quickly, with your own fields and rules</td>
+                <td>The ready-made endpoints: <a href="/authentication/quick-start">Quick start</a></td>
+            </tr>
+            <tr>
+                <td>To keep an existing app's addresses, requests and tables exactly as they are</td>
+                <td>The <a href="/authentication/building-blocks">building blocks</a></td>
+            </tr>
+            <tr>
+                <td>An API that only accepts tokens from another one</td>
+                <td><a href="/authentication/validate-tokens">Check tokens in other services</a></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        You can also mix them. Every ready-made endpoint can be replaced by a class of yours that uses the building
+        blocks, and everything the endpoints use is in your services, for endpoints of your own beside them.
+    </p>
+</DocSection>
+
+<DocSection Title="How the parts fit">
+    <DocCodeBlock Language="text" Code="@(@"Your app (web, mobile, screen)
+      |  POST api/auth/login, GET api/auth/me, ...
+      v
+Your API
+  ShiftIdentity.Auth.AspNetCore   the endpoints: requests, answers, order of the checks
+  ShiftIdentity.Auth              the logic: sessions, codes, passwords, authenticators
+  Your DbContext                  your accounts, and the packages' tables beside them
+      |
+      |  access token
+      v
+Your other APIs
+  ShiftIdentity.Auth.Validation   checks the token with the public key")" />
+    <p>
+        ShiftIdentity runs the same endpoints and the same logic on its own users. A client written for one therefore
+        works with the other: see <a href="/authentication/example-shiftidentity">the ShiftIdentity example</a>.
+    </p>
+</DocSection>
+
+<DocSection Title="Where to read on">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Page</th><th>What is in it</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><a href="/authentication/quick-start">Quick start</a></td>
+                <td>A working sign-in in four steps.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/how-it-works">How signing in works</a></td>
+                <td>Tokens, sessions, steps and keys.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/endpoints">Endpoints</a></td>
+                <td>Every endpoint with its request and its answer.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/answers">Answers and refusals</a></td>
+                <td>What an answer looks like, every refusal, and languages.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/settings">Settings</a></td>
+                <td>Every setting, its default and what it does.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/customize">Customize</a></td>
+                <td>Your own fields, rules, steps and endpoints.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/device-sign-in">Sign in a screen</a></td>
+                <td>A TV or a kiosk, signed in from a phone.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/google-and-microsoft">Google and Microsoft</a></td>
+                <td>In the browser, and from a mobile app.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/building-blocks">Building blocks</a></td>
+                <td>The classes of ShiftIdentity.Auth and their settings.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/validate-tokens">Check tokens in other services</a></td>
+                <td>The validation package.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/client-app">The client app</a></td>
+                <td>What an app that signs in has to do.</td>
+            </tr>
+            <tr>
+                <td><a href="/authentication/going-live">Going live</a></td>
+                <td>Keys, migrations, proxies and clean-up.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Four examples show whole apps: <a href="/authentication/example-shiftidentity">ShiftIdentity</a>, <a
+        href="/authentication/example-customer-app">a customer app on the ready-made endpoints</a>, and two that write
+        their own endpoints, <a href="/authentication/example-staff-endpoints">for staff</a> and <a
+        href="/authentication/example-member-endpoints">for the members of a mobile app</a>.
+    </p>
+</DocSection>

@@ -1,0 +1,188 @@
+@page "/authentication/google-and-microsoft"
+
+<DocPageMeta Title="Google and Microsoft"
+             Section="Authentication"
+             Order="90"
+             Status="DocPageStatus.Draft"
+             Description="Sign in with Google or Microsoft, in the browser by redirect or from a mobile app with an ID token, and whose account a person gets."
+             Keywords="authentication,google,microsoft,entra,oauth,openid connect,redirect,callback,ID token,nonce,ClientSecret,ReturnUri,RedirectUri,CreateAccounts,RequireMfa,xms_edov" />
+
+<DocSection Title="Two ways">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Your app</th><th>What it does</th><th>Endpoints</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>In a browser</td>
+                <td>Sends the browser to the provider, and it comes back</td>
+                <td><code>start</code>, <code>callback</code>, <code>complete</code></td>
+            </tr>
+            <tr>
+                <td>On a phone, with the provider's own SDK</td>
+                <td>Gets an ID token from the SDK and sends it</td>
+                <td><code>providers/google</code>, <code>providers/microsoft</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Both end in the same place: the same accounts, the same answer as any sign-in. You can have both.
+    </p>
+</DocSection>
+
+<DocSection Title="At the provider">
+    <ul>
+        <li><strong>Google</strong>: make an OAuth client of the kind <em>Web application</em> in the Google Cloud
+        console. For a mobile app, also one for Android and one for iOS.</li>
+        <li><strong>Microsoft</strong>: make an app registration in Microsoft Entra, with the platform <em>Web</em>.
+        Allow the kinds of accounts you want: work and school, personal, or both.</li>
+    </ul>
+    <p>
+        For the browser, register the address of the callback, with your own prefix and routes, and the same with
+        <code>microsoft</code>:
+    </p>
+    <DocCodeBlock Language="text" Code="@(@"https://your-api.example.com/api/auth/providers/google/callback")" />
+    <p>
+        Both take <code>http://localhost</code> for development.
+    </p>
+    <DocCallout Type="DocCalloutType.Note">
+        Microsoft says that the email of a work or school account is verified only when you add the optional claim
+        <code>xms_edov</code> to the ID token. Without it, such a person never reaches an account you already have by
+        its email.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="In the browser">
+    <DocCodeBlock Language="csharp" Code="@(@"o.Providers.ReturnUri = ""https://shop.example.com/sign-in"";
+
+o.Providers.Google.Enabled = true;
+o.Providers.Google.ClientId = settings[""GoogleClientId""] ?? """";
+o.Providers.Google.ClientSecret = settings[""GoogleClientSecret""] ?? """";
+o.Providers.Google.Redirect = true;")" />
+    <p>
+        <code>ReturnUri</code> is one fixed address, so nobody can have a sign-in sent to a page of their own. Turning
+        on the first provider adds a table, so add a migration.
+    </p>
+    <ol>
+        <li>The app sends its <code>CodeChallenge</code> to <code>providers/google/start</code>, keeps the verifier in
+        the tab, and opens the <code>Url</code> of the answer.</li>
+        <li>The person signs in, and Google sends the browser to the callback.</li>
+        <li>The API sends the browser on to <code>ReturnUri</code>, with <code>#google=</code> and a handle, or with
+        <code>#google-error=</code> and the name of a failure. What is after the <code>#</code> never reaches a
+        server.</li>
+        <li>The page sends the handle and the verifier to <code>providers/google/complete</code>. The answer is a
+        session, or the next step.</li>
+    </ol>
+    <DocCodeBlock Language="csharp" Code="@(@"public async Task<Answer<ProviderRedirect>> StartProviderAsync(string provider, string? returnTo)
+{
+    var verifier = NewVerifier();
+    var answer = await PostAsync<ProviderRedirect>($""providers/{provider}/start"", new { CodeChallenge = ChallengeOf(verifier) });
+
+    if (answer.Succeeded)
+        await storage.KeepStartedAsync(new(provider, verifier, returnTo));
+
+    return answer;
+}
+
+public async Task<Answer<Progress>> CompleteProviderAsync(StartedSignIn started, string handle)
+{
+    return await SignedInWithAsync(started.Verifier, PostAsync<Progress>($""providers/{started.Provider}/complete"", new
+    {
+        Handle = handle,
+        CodeVerifier = started.Verifier,
+        DeviceID = await storage.DeviceIDAsync(),
+    }));
+}")" />
+    <p>
+        The handle works for 5 minutes, and only with the verifier of the tab that started.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Failure</th><th>What happened</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>InvalidGrant</code></td>
+                <td>The person cancelled, or the answer is not one to this sign-in.</td>
+            </tr>
+            <tr>
+                <td><code>Expired</code></td>
+                <td>More than 10 minutes passed at the provider.</td>
+            </tr>
+            <tr>
+                <td><code>Unavailable</code></td>
+                <td>The provider could not be reached. The reason is in your API's log.</td>
+            </tr>
+            <tr>
+                <td><code>AttemptsExhausted</code></td>
+                <td>Too many sign-ins came back to one address.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCallout Type="DocCalloutType.Tip">
+        A secret the provider does not accept looks like <code>InvalidGrant</code> too. When every sign-in fails that
+        way, check <code>ClientSecret</code> first: secrets expire.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="From a mobile app">
+    <DocCodeBlock Language="csharp" Code="@(@"o.Providers.Google.Enabled = true;
+o.Providers.Google.ClientId = settings[""GoogleClientId""] ?? """";
+
+// Tokens that name one of your apps are accepted too.
+o.Providers.Google.AppClientIds.Add(settings[""GoogleAndroidClientId""] ?? """");
+o.Providers.Google.AppClientIds.Add(settings[""GoogleIosClientId""] ?? """");")" />
+    <p>
+        The app makes a random nonce, gives it to the SDK, and sends the token it gets:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""IdToken"": ""(the ID token)"",
+  ""Nonce"": ""(the nonce)"",
+  ""CodeChallenge"": ""dkH8Kb2aChoug6Ni6foXODdCTlbZQ0BSxbFOZgz049c"",
+  ""DeviceID"": ""phone""
+}")" />
+    <p>
+        No secret is needed: the API checks the token's signature, audience, expiry and nonce with the provider's
+        published keys.
+    </p>
+</DocSection>
+
+<DocSection Title="Whose account it is">
+    <p>
+        In this order:
+    </p>
+    <ol>
+        <li>The account this person signed in to with this provider before. The link is to the person, and not to their
+        email, so it holds when they change it.</li>
+        <li>The account that has the email the provider <strong>verified</strong>. It is linked now.</li>
+        <li>A new account, unless <code>CreateAccounts</code> is false.</li>
+    </ol>
+    <p>
+        An email that somebody typed into an account and never proved does not protect that account: the person at
+        Google proves the email, and gets it. An account that proved its phone, with an email it did not prove, is not
+        opened: the answer is <code>IdentifierInUse</code>.
+    </p>
+    <p>
+        An account with an authenticator is asked for its code, unless <code>RequireMfa</code> is false.
+    </p>
+    <h3>Your own fields for a new person</h3>
+    <p>
+        Derive the request and the endpoint, and set the fields in <code>FillAccountAsync</code>:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public record ShopCompleteRequest : CompleteProviderSignInRequest
+{
+    [MaxLength(100)]
+    public string? City { get; init; }
+}
+
+public class ShopComplete : CompleteProviderSignInEndpoint<Customer, CustomerSession, ShopCompleteRequest>
+{
+    protected override Task FillAccountAsync(ShopCompleteRequest request, ProviderIdentity identity, Customer account, AuthEndpointContext context)
+    {
+        account.City = request.City;
+
+        return Task.CompletedTask;
+    }
+}")" />
+    <DocCodeBlock Language="csharp" Code="@(@".Replace<ShopComplete>()")" />
+</DocSection>

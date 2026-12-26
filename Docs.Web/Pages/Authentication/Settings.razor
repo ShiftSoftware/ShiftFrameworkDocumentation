@@ -1,0 +1,692 @@
+@page "/authentication/settings"
+
+<DocPageMeta Title="Settings"
+             Section="Authentication"
+             Order="60"
+             Status="DocPageStatus.Draft"
+             Description="Every setting of the ready-made endpoints: sessions and tokens, keys, passwords, codes, authenticators, Google and Microsoft, screens, limits, tables, and where the endpoints are."
+             Keywords="authentication,settings,configuration,options,ShiftAuthOptions,AuthSessionOptions,appsettings,lifetime,AccessTokenLifetime,RefreshTokenLifetime,IdleTimeout,RotateRefreshTokens,VerifiedOnly,StepLifetime,MaximumFailures,Throttle,Tables,Schema,Prefix,Routes,Groups" />
+
+<DocSection Title="Where settings go">
+    <p>
+        Two places in <code>Program.cs</code>:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"// What the package does.
+builder.Services.AddShiftAuthEndpoints<ShopDb, Customer, CustomerSession>(o => { ... });
+
+// Where the endpoints are, and which ones.
+app.MapShiftAuthEndpoints<Customer, CustomerSession>(o => { ... });")" />
+    <p>
+        The package reads no configuration section by itself: you read your settings and set the options, so the names
+        in <code>appsettings.json</code> are yours. Three settings are required, and the API stops when it starts, with
+        a message, when one is missing or wrong.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Required</th><th>What it is</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Sessions.Issuer</code></td>
+                <td>Your API's address, or any fixed name. It is in every access token.</td>
+            </tr>
+            <tr>
+                <td><code>Sessions.RefreshTokenKey</code></td>
+                <td>At least 32 random bytes.</td>
+            </tr>
+            <tr>
+                <td><code>SigningKeys.PrivateKeyBase64</code></td>
+                <td>An RSA private key, Base64 PKCS#1.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCallout Type="DocCalloutType.Warning">
+        Keep the keys out of the repository. Leave them empty in <code>appsettings.json</code>, and set them with user
+        secrets on your machine and in your host's configuration elsewhere.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Sessions and tokens">
+    <p>
+        <code>o.Sessions</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Issuer</code></td>
+                <td>required</td>
+                <td>The access token's <code>iss</code>.</td>
+            </tr>
+            <tr>
+                <td><code>Audience</code></td>
+                <td>none</td>
+                <td>The access token's <code>aud</code>.</td>
+            </tr>
+            <tr>
+                <td><code>AccessTokenLifetime</code></td>
+                <td>15 minutes</td>
+                <td>How long an access token works.</td>
+            </tr>
+            <tr>
+                <td><code>RefreshTokenKey</code></td>
+                <td>required</td>
+                <td>Signs the refresh tokens, and makes the other keys. Changing it signs every device out.</td>
+            </tr>
+            <tr>
+                <td><code>RefreshTokenLifetime</code></td>
+                <td>30 days</td>
+                <td>How long a refresh token works from its issue. Null: it does not expire.</td>
+            </tr>
+            <tr>
+                <td><code>IdleTimeout</code></td>
+                <td>14 days</td>
+                <td>A session that is not refreshed for this long ends. Null: never.</td>
+            </tr>
+            <tr>
+                <td><code>AbsoluteLifetime</code></td>
+                <td>90 days</td>
+                <td>A session ends this long after its sign-in, whatever it does. Null: never.</td>
+            </tr>
+            <tr>
+                <td><code>RotateRefreshTokens</code></td>
+                <td>true</td>
+                <td>Every refresh answers a new refresh token. False: the same one keeps working, and the device
+                endpoints are not there.</td>
+            </tr>
+            <tr>
+                <td><code>ReuseGraceWindow</code></td>
+                <td>10 seconds</td>
+                <td>How long the replaced refresh token still works, for requests sent at the same moment.</td>
+            </tr>
+            <tr>
+                <td><code>ReissueGraceWindow</code></td>
+                <td>2 minutes</td>
+                <td>With rotation off, the same for signing out the other devices.</td>
+            </tr>
+            <tr>
+                <td><code>DeleteEndedSessions</code></td>
+                <td>false</td>
+                <td>True deletes the row of a session that ends. False keeps it, with why it ended.</td>
+            </tr>
+            <tr>
+                <td><code>Claims</code></td>
+                <td>none</td>
+                <td>A class of yours that adds claims to the access token.</td>
+            </tr>
+            <tr>
+                <td><code>LegacyRefreshTokens</code></td>
+                <td>none</td>
+                <td>Reads the refresh tokens your app issued before: see <a
+                href="/authentication/example-member-endpoints#10-moving-an-app-that-already-has-signed-in-members">moving
+                an app</a>.</td>
+            </tr>
+            <tr>
+                <td><code>RefreshTokenFormat</code></td>
+                <td>the package's</td>
+                <td>How refresh tokens look. Changing it signs every device out.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Leave <code>HostTransactions</code> off: it is for code that calls the session service itself.
+    </p>
+    <h3>Your own claims</h3>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerClaims : IAuthClaims<Customer>
+{
+    public ValueTask<IEnumerable<Claim>> GetClaimsAsync(Customer account, long sessionID, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IEnumerable<Claim>>([new Claim(""city"", account.City ?? """")]);
+}
+
+o.Sessions.Claims = new CustomerClaims();")" />
+    <p>
+        The package's own claims (<code>sub</code>, <code>sid</code>, <code>jti</code>, <code>iat</code>,
+        <code>nbf</code>, <code>exp</code>, <code>iss</code>, <code>aud</code>) cannot be set here. Anyone who holds the
+        token can read its claims.
+    </p>
+</DocSection>
+
+<DocSection Title="Signing keys">
+    <p>
+        <code>o.SigningKeys</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>PrivateKeyBase64</code></td>
+                <td>required</td>
+                <td>Signs the access tokens.</td>
+            </tr>
+            <tr>
+                <td><code>AcceptedPublicKeysBase64</code></td>
+                <td>empty</td>
+                <td>Older or next keys whose tokens are still accepted: see <a
+                href="/authentication/going-live#change-the-signing-key">change the signing key</a>.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="Passwords">
+    <p>
+        <code>o.Password</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Enabled</code></td>
+                <td>true</td>
+                <td>Accounts register and sign in with a password. Off: they register with a code.</td>
+            </tr>
+            <tr>
+                <td><code>VerifiedOnly</code></td>
+                <td>true</td>
+                <td>An email or a phone signs in only once a code has proven it.</td>
+            </tr>
+            <tr>
+                <td><code>Policy</code></td>
+                <td>15 to 128 characters</td>
+                <td>The rules for a new password. Common ones, one character repeated, and the account's own name are
+                refused. Add yours with <code>new AuthPasswordPolicy(["our company name 2026"])</code>. The length is
+                fixed.</td>
+            </tr>
+            <tr>
+                <td><code>Budget.MaximumFailures</code></td>
+                <td>10</td>
+                <td>Wrong passwords and codes an account takes in a window.</td>
+            </tr>
+            <tr>
+                <td><code>Budget.Window</code></td>
+                <td>15 minutes</td>
+                <td>That window, from its first wrong one.</td>
+            </tr>
+            <tr>
+                <td><code>StepLifetime</code></td>
+                <td>5 minutes</td>
+                <td>How long a person has for the steps of a sign-in or a password change.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="Codes">
+    <p>
+        <code>o.Codes</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>UsePhone&lt;T&gt;()</code></td>
+                <td>off</td>
+                <td>Turns phone codes on. <code>T</code> is your <code>IPhoneCodeProvider</code>.</td>
+            </tr>
+            <tr>
+                <td><code>UseEmail&lt;T&gt;()</code></td>
+                <td>off</td>
+                <td>Turns email codes on. <code>T</code> is your <code>IEmailCodeProvider</code>.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        <code>o.Codes.Phone</code> and <code>o.Codes.Email</code> have the same settings:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Phone</th><th>Email</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>CodeLength</code></td>
+                <td>6</td>
+                <td>6</td>
+                <td>Digits of a code, 4 to 10.</td>
+            </tr>
+            <tr>
+                <td><code>Lifetime</code></td>
+                <td>5 minutes</td>
+                <td>10 minutes</td>
+                <td>How long a code works.</td>
+            </tr>
+            <tr>
+                <td><code>ResendWait</code></td>
+                <td>1 minute</td>
+                <td>1 minute</td>
+                <td>How soon a new one can be sent.</td>
+            </tr>
+            <tr>
+                <td><code>MaxAttempts</code></td>
+                <td>5</td>
+                <td>5</td>
+                <td>Tries for one code.</td>
+            </tr>
+            <tr>
+                <td><code>SendsPerPhone</code>, <code>SendsPerEmail</code></td>
+                <td>5</td>
+                <td>5</td>
+                <td>Codes to one phone or email in a <code>SendWindow</code>.</td>
+            </tr>
+            <tr>
+                <td><code>SendsPerAddress</code></td>
+                <td>20</td>
+                <td>20</td>
+                <td>Codes one IP address asks for in a <code>SendWindow</code>, to anyone.</td>
+            </tr>
+            <tr>
+                <td><code>SendWindow</code></td>
+                <td>1 hour</td>
+                <td>1 hour</td>
+                <td>The window of the two above.</td>
+            </tr>
+            <tr>
+                <td><code>Secret</code></td>
+                <td>made from <code>RefreshTokenKey</code></td>
+                <td>the same</td>
+                <td>Hashes the codes in the database.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Your sender is told what the code is for in <code>message.Purpose</code>: <code>sign-in</code>,
+        <code>register</code> or <code>reset-password</code> (<code>AuthCodePurposes</code>). Return true from
+        <code>ChecksCodes</code> when your provider, such as WhatsApp, makes and checks the code itself.
+    </p>
+    <p>
+        How phone numbers are read and written is ShiftEntity's setting:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services.AddShiftPhoneNumbers(o => o.DefaultRegion = ""IQ"");")" />
+</DocSection>
+
+<DocSection Title="Authenticator">
+    <p>
+        <code>o.Mfa</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Enabled</code></td>
+                <td>false</td>
+                <td>Accounts can add an authenticator app, and then sign in with its code after the password. Needs
+                passwords.</td>
+            </tr>
+            <tr>
+                <td><code>AppName</code></td>
+                <td>required when on</td>
+                <td>The name the authenticator app shows.</td>
+            </tr>
+            <tr>
+                <td><code>Keys</code></td>
+                <td>required when on</td>
+                <td>The keys that encrypt the secrets: 32 random bytes each, in Base64, by an ID of your choice.</td>
+            </tr>
+            <tr>
+                <td><code>ActiveKeyId</code></td>
+                <td>required when on</td>
+                <td>The one that new secrets use.</td>
+            </tr>
+            <tr>
+                <td><code>Policy</code></td>
+                <td>6 digits, 30 seconds</td>
+                <td>One code earlier or later is accepted too. Apps expect these values.</td>
+            </tr>
+            <tr>
+                <td><code>StepLifetime</code></td>
+                <td>10 minutes</td>
+                <td>How long a person has to add or replace one.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="csharp" Code="@(@"o.Mfa.Enabled = true;
+o.Mfa.AppName = ""Example Shop"";
+o.Mfa.ActiveKeyId = ""2026-12"";
+o.Mfa.Keys[""2026-12""] = settings[""MfaKey""] ?? """";")" />
+    <p>
+        To change the key, add a second one, make it active, and keep the first for the secrets it encrypted. There are
+        no recovery codes: when a person loses their phone, your staff turn the authenticator off for them.
+    </p>
+</DocSection>
+
+<DocSection Title="Google and Microsoft">
+    <p>
+        <code>o.Providers</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>CreateAccounts</code></td>
+                <td>true</td>
+                <td>A person who has no account gets one. False refuses them.</td>
+            </tr>
+            <tr>
+                <td><code>RequireMfa</code></td>
+                <td>true</td>
+                <td>An account with an authenticator gives its code here too.</td>
+            </tr>
+            <tr>
+                <td><code>ReturnUri</code></td>
+                <td>required for <code>Redirect</code></td>
+                <td>The page of your app the browser ends on.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        <code>o.Providers.Google</code> and <code>o.Providers.Microsoft</code> have the same settings:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Enabled</code></td>
+                <td>false</td>
+                <td>Turns the provider on.</td>
+            </tr>
+            <tr>
+                <td><code>ClientId</code></td>
+                <td>required when on</td>
+                <td>Your client ID at the provider.</td>
+            </tr>
+            <tr>
+                <td><code>AppClientIds</code></td>
+                <td>empty</td>
+                <td>The client IDs of your mobile apps, when their tokens name them.</td>
+            </tr>
+            <tr>
+                <td><code>Redirect</code></td>
+                <td>false</td>
+                <td>Sign-in in the browser: there and back.</td>
+            </tr>
+            <tr>
+                <td><code>ClientSecret</code></td>
+                <td>required for <code>Redirect</code></td>
+                <td>The client's secret.</td>
+            </tr>
+            <tr>
+                <td><code>RedirectUri</code></td>
+                <td>the callback's own address</td>
+                <td>The address registered at the provider, when a proxy makes it another one.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The HTTP client that calls the providers is named <code>ShiftAuthProviderOptions.HttpClientName</code>, for a
+        proxy of your own.
+    </p>
+</DocSection>
+
+<DocSection Title="Screens">
+    <p>
+        <code>o.DeviceSignIn</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Enabled</code></td>
+                <td>false</td>
+                <td>Turns device sign-in on.</td>
+            </tr>
+            <tr>
+                <td><code>Clients</code></td>
+                <td>required when on</td>
+                <td>The kinds of screens, by the ID they send, with the name the phone shows.</td>
+            </tr>
+            <tr>
+                <td><code>VerificationUri</code></td>
+                <td>required when on</td>
+                <td>The page of your app that takes the code.</td>
+            </tr>
+            <tr>
+                <td><code>Allows</code></td>
+                <td>every account</td>
+                <td>Which accounts may be on a screen.</td>
+            </tr>
+            <tr>
+                <td><code>SignedInApproval</code></td>
+                <td>false</td>
+                <td>A signed-in phone approves with one tap.</td>
+            </tr>
+            <tr>
+                <td><code>CodeLifetime</code></td>
+                <td>10 minutes</td>
+                <td>1 to 30 minutes.</td>
+            </tr>
+            <tr>
+                <td><code>PollingInterval</code></td>
+                <td>5 seconds</td>
+                <td>1 to 60 seconds.</td>
+            </tr>
+            <tr>
+                <td><code>StartsPerAddress</code>, <code>LookupsPerAddress</code></td>
+                <td>60</td>
+                <td>Requests of one IP address in a throttle window.</td>
+            </tr>
+            <tr>
+                <td><code>UnknownCodesPerAddress</code></td>
+                <td>10</td>
+                <td>Wrong codes one address may type. The codes are short, so keep it low.</td>
+            </tr>
+            <tr>
+                <td><code>UnknownPollsPerAddress</code></td>
+                <td>30</td>
+                <td>Polls with an unknown code.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="Limits">
+    <p>
+        <code>o.Throttle</code>. The counts are in your database, so all your servers count together.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Window</code></td>
+                <td>15 minutes</td>
+                <td>How long a window lasts, from its first attempt.</td>
+            </tr>
+            <tr>
+                <td><code>SignInsPerIdentifier</code></td>
+                <td>10</td>
+                <td>Sign-ins for one name.</td>
+            </tr>
+            <tr>
+                <td><code>SignInsPerAddress</code></td>
+                <td>100</td>
+                <td>Sign-ins from one IP address.</td>
+            </tr>
+            <tr>
+                <td><code>RegistrationsPerAddress</code></td>
+                <td>20</td>
+                <td>New accounts from one address.</td>
+            </tr>
+            <tr>
+                <td><code>ProviderReturnsPerAddress</code></td>
+                <td>100</td>
+                <td>Returns from Google and Microsoft to one address.</td>
+            </tr>
+            <tr>
+                <td><code>Secret</code></td>
+                <td>made from <code>RefreshTokenKey</code></td>
+                <td>Hashes what is counted.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Null turns a limit off. Behind a proxy every request has the proxy's address: see <a
+        href="/authentication/going-live#behind-a-proxy">Going live</a>.
+    </p>
+</DocSection>
+
+<DocSection Title="Tables">
+    <p>
+        <code>o.Tables</code>
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>There when</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Schema</code></td>
+                <td>the database's default</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>Sessions</code></td>
+                <td><code>AuthSessions</code></td>
+                <td>Always</td>
+            </tr>
+            <tr>
+                <td><code>Identifiers</code></td>
+                <td><code>AuthIdentifiers</code></td>
+                <td>Always</td>
+            </tr>
+            <tr>
+                <td><code>SecurityStates</code></td>
+                <td><code>AuthSecurityStates</code></td>
+                <td>Always</td>
+            </tr>
+            <tr>
+                <td><code>Challenges</code></td>
+                <td><code>AuthChallenges</code></td>
+                <td>Always</td>
+            </tr>
+            <tr>
+                <td><code>Throttle</code></td>
+                <td><code>AuthThrottleBuckets</code></td>
+                <td>Always</td>
+            </tr>
+            <tr>
+                <td><code>ProviderLinks</code></td>
+                <td><code>AuthProviderLinks</code></td>
+                <td>Google or Microsoft is on</td>
+            </tr>
+            <tr>
+                <td><code>DeviceSignIns</code></td>
+                <td><code>AuthDeviceSignIns</code></td>
+                <td>Device sign-in is on</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Turning on a provider or device sign-in adds a table, so add a migration. Set those switches in code, and not
+        from a setting that differs between environments, or the model differs too. A column or an index is changed in
+        your own <code>OnModelCreating</code>, after the base method.
+    </p>
+</DocSection>
+
+<DocSection Title="General">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>UserData</code></td>
+                <td>none</td>
+                <td>Fills <code>UserData</code> of every session answer: the person's name, and fields of your own.</td>
+            </tr>
+            <tr>
+                <td><code>LocalizationResource</code></td>
+                <td>none</td>
+                <td>Your own texts: see <a href="/authentication/answers#in-the-person-s-language">languages</a>.</td>
+            </tr>
+            <tr>
+                <td><code>Scheme</code></td>
+                <td><code>ShiftAuth</code></td>
+                <td>The authentication scheme of the access tokens.</td>
+            </tr>
+            <tr>
+                <td><code>UseAccountStore&lt;T&gt;()</code></td>
+                <td>chosen for you</td>
+                <td>How accounts are loaded and saved: see <a href="/authentication/customize#the-account-store">the
+                account store</a>.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="csharp" Code="@(@"o.UserData = (customer, user) => user with
+{
+    FullName = customer.Name,
+    Additional = new() { [""City""] = customer.City },
+};")" />
+</DocSection>
+
+<DocSection Title="Where the endpoints are">
+    <p>
+        In <code>MapShiftAuthEndpoints</code>:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Prefix</code></td>
+                <td><code>api/auth</code></td>
+                <td>What comes before every address.</td>
+            </tr>
+            <tr>
+                <td><code>Routes[name]</code></td>
+                <td>the endpoint's own</td>
+                <td>The address of one endpoint under the prefix.</td>
+            </tr>
+            <tr>
+                <td><code>Groups[name]</code></td>
+                <td>true</td>
+                <td>False turns a whole group off (<code>AuthEndpointGroups</code>).</td>
+            </tr>
+            <tr>
+                <td><code>Endpoints[name]</code></td>
+                <td>true</td>
+                <td>False turns one endpoint off (<code>AuthEndpoints</code>).</td>
+            </tr>
+            <tr>
+                <td><code>Configure(name, x =&gt; ...)</code></td>
+                <td></td>
+                <td>Changes one endpoint as any minimal API endpoint: a policy, a rate limit, a filter.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="csharp" Code="@(@"var auth = app.MapShiftAuthEndpoints<Customer, CustomerSession>(o =>
+{
+    o.Prefix = ""api/account"";
+    o.Routes[AuthEndpoints.Refresh] = ""token/refresh"";
+
+    // Nobody registers by themselves: your staff make the accounts.
+    o.Endpoints[AuthEndpoints.Register] = false;
+
+    o.Configure(AuthEndpoints.SignIn, x => x.RequireRateLimiting(""sign-in""));
+});
+
+// What holds for all of them goes on their group.
+auth.WithTags(""Account"");")" />
+    <p>
+        A name that does not exist stops the API when it starts. Keep <code>SignInMfa</code> while accounts have an
+        authenticator, and <code>ChangePasswordComplete</code> and <code>ChangePasswordMfa</code> while an account can
+        owe a new password: a sign-in may need them.
+    </p>
+</DocSection>

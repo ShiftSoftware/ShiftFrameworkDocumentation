@@ -1,8 +1,8 @@
-@page "/guides/identity-auth-staff"
+@page "/authentication/example-staff-endpoints"
 
-<DocPageMeta Title="Build a sign-in service like ShiftIdentity"
-             Section="Guides"
-             Order="80"
+<DocPageMeta Title="Example: your own endpoints for staff"
+             Section="Authentication"
+             Order="160"
              Status="DocPageStatus.Draft"
              Description="Build a staff sign-in service with ShiftIdentity.Auth: username or email and password, attempt limits, a session per device, a device list, sign-out, password change and an authenticator app."
              Keywords="shiftidentity,auth,ShiftIdentity.Auth,staff,employee,password,username,email,sign-in,login,session,device,refresh token,sign out,change password,authenticator,totp,mfa,AuthPasswordSignIn,AuthSessions" />
@@ -29,7 +29,7 @@
         </tbody>
     </MudSimpleTable>
     <p>
-        Read <a href="/guides/identity-auth">Sign-in building blocks</a> first: it explains the tokens and the keys
+        Read <a href="/authentication/building-blocks">Building blocks</a> first: it lists the classes, the tables and the settings
         this guide uses.
     </p>
 </DocSection>
@@ -119,7 +119,7 @@ dotnet ef database update")" />
 <DocSection Title="5. Settings and registration">
     <p>
         Three secrets: the signing key, a key for the refresh tokens, and a key for the attempt counters. Make them as
-        shown in <a href="/guides/identity-auth">Sign-in building blocks</a>, and keep them out of
+        shown in the <a href="/authentication/quick-start">quick start</a>, and keep them out of
         <code>appsettings.json</code>.
     </p>
     <DocCodeBlock Language="csharp" Code="@(@"var issuer = ""https://staff.example.com"";

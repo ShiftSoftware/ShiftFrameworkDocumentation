@@ -1,0 +1,417 @@
+@page "/authentication/building-blocks"
+
+<DocPageMeta Title="Building blocks (ShiftIdentity.Auth)"
+             Section="Authentication"
+             Order="100"
+             Status="DocPageStatus.Draft"
+             Description="The classes under the ready-made endpoints, for endpoints of your own: the account, the tables, sessions, codes, passwords, limits, authenticators, Google and Microsoft, and every setting."
+             Keywords="authentication,ShiftIdentity.Auth,building blocks,AuthSessions,AuthSessionOptions,PhoneCodes,EmailCodes,AuthPasswords,AuthPasswordSignIn,AuthThrottle,AuthIdentifiers,AuthAuthenticator,AuthProviderLinks,GoogleTokenClient,MicrosoftTokenClient,SigningKeyRing,flows,tables" />
+
+<DocSection Title="When to use them">
+    <p>
+        Use <code>ShiftSoftware.ShiftIdentity.Auth</code> directly when your app must keep its own addresses, requests
+        and tables, for example an app that is already in people's hands. You write the endpoints, and each class does
+        one job and returns a plain result, such as <code>Sent</code> or <code>Refreshed</code>, which you turn into
+        your answer.
+    </p>
+    <p>
+        Two complete examples: <a href="/authentication/example-staff-endpoints">endpoints for staff</a>, with passwords
+        and an authenticator, and <a href="/authentication/example-member-endpoints">endpoints for the members of a
+        mobile app</a>, with SMS codes and existing tables.
+    </p>
+    <DocCallout Type="DocCalloutType.Tip">
+        For a new app, start with the <a href="/authentication/quick-start">ready-made endpoints</a>. Every class on
+        this page is in your services there too, for the one endpoint you want to write yourself.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="The account">
+    <p>
+        Your account class implements an interface for each way it signs in, or derives from
+        <code>AuthAccount&lt;T&gt;</code>, which has them all.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Interface</th><th>What it asks for</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>IAuthAccount</code></td>
+                <td><code>ID</code>, and <code>CanSignIn</code>: false when the account is blocked or deleted.</td>
+            </tr>
+            <tr>
+                <td><code>IPasswordAuthAccount</code></td>
+                <td><code>PasswordHash</code>, <code>Salt</code>, and <code>RequireChangePassword</code> for one that
+                owes a new password.</td>
+            </tr>
+            <tr>
+                <td><code>IPhoneAuthAccount</code></td>
+                <td><code>Phone</code></td>
+            </tr>
+            <tr>
+                <td><code>IEmailAuthAccount</code></td>
+                <td><code>Email</code></td>
+            </tr>
+            <tr>
+                <td><code>IAuthSecurityState</code></td>
+                <td>The security version and the count of wrong attempts, on the account or in a table of its own.</td>
+            </tr>
+            <tr>
+                <td><code>IAuthenticatorState</code></td>
+                <td>The same, with the authenticator's encrypted secret.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A column with another name is matched with an explicit implementation, so a live table needs no change.
+        <code>AuthSecurityState</code> is a ready class for the last two.
+    </p>
+</DocSection>
+
+<DocSection Title="The tables">
+    <p>
+        Each table is one call in <code>OnModelCreating</code>. Add only what you use.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Call</th><th>The table</th><th>Used by</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>ConfigureAuthSessions&lt;TSession, TAccount&gt;</code></td>
+                <td>One row for each signed-in device: your class on <code>AuthSession&lt;T&gt;</code></td>
+                <td><code>AuthSessions</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthIdentifiers&lt;TAccount&gt;</code></td>
+                <td>The usernames, emails and phones people sign in with</td>
+                <td><code>AuthIdentifiers</code>, <code>AuthPasswordSignIn</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthSecurityStates&lt;TAccount&gt;</code></td>
+                <td>The security version, the wrong attempts and the authenticator</td>
+                <td><code>AuthAccountSecurity</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthChallenges</code></td>
+                <td>One-time codes</td>
+                <td><code>PhoneCodes</code>, <code>EmailCodes</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthThrottle</code></td>
+                <td>The counts of attempts</td>
+                <td><code>AuthThrottle</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthProviderLinks&lt;TAccount&gt;</code></td>
+                <td>Google and Microsoft accounts</td>
+                <td><code>AuthProviderLinks</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthDeviceSignIns&lt;TAccount&gt;</code></td>
+                <td>The codes of screens</td>
+                <td><code>AuthDeviceSignIns</code></td>
+            </tr>
+            <tr>
+                <td><code>ConfigureAuthAccount&lt;TAccount&gt;</code></td>
+                <td>The columns of <code>AuthAccount&lt;T&gt;</code> on your account</td>
+                <td>Your account</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Each takes its table's settings:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>On</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Name</code>, <code>Schema</code></td>
+                <td>All</td>
+                <td>Where the table is.</td>
+            </tr>
+            <tr>
+                <td><code>ForSqlServer</code></td>
+                <td>All</td>
+                <td>True by default. Set it to false on SQLite.</td>
+            </tr>
+            <tr>
+                <td><code>AccountColumn</code>, <code>DeviceColumn</code></td>
+                <td>Sessions</td>
+                <td>The names your table already has.</td>
+            </tr>
+            <tr>
+                <td><code>DeviceIDMaxLength</code></td>
+                <td>Sessions</td>
+                <td>200. Null for no limit.</td>
+            </tr>
+            <tr>
+                <td><code>AccountColumn</code>, <code>RequireEmail</code>, <code>CheckConstraint</code></td>
+                <td>Provider links</td>
+                <td><code>RequireEmail</code> is true by default: set it to false when an account may have no
+                email.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="The services">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Class</th><th>What it does</th><th>Main methods</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>AuthSessions&lt;TSession, TAccount&gt;</code></td>
+                <td>Sessions and tokens</td>
+                <td><code>SignInAsync</code>, <code>RefreshAsync</code>, <code>SignOutAsync</code>,
+                <code>ListAsync</code>, <code>RevokeAsync</code>, <code>RevokeAllAsync</code>,
+                <code>SignOutOthersAsync</code>, <code>IsLiveAsync</code>, <code>ChangeSecurityAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthIdentifiers</code></td>
+                <td>Which account has a username, an email or a phone</td>
+                <td><code>FindAsync</code>, <code>SetAsync</code>, <code>VerifyAsync</code>,
+                <code>RemoveAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswordSignIn</code></td>
+                <td>Checks a password, with the limits</td>
+                <td><code>FindAsync</code>, <code>Check</code>, <code>Admit</code>, <code>Upgrade</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswords</code></td>
+                <td>Sets a new password by the rules</td>
+                <td><code>Prepare</code>, <code>Set</code></td>
+            </tr>
+            <tr>
+                <td><code>PhoneCodes</code>, <code>EmailCodes</code></td>
+                <td>One-time codes</td>
+                <td><code>SendAsync</code>, <code>CheckAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthThrottle</code></td>
+                <td>Counts attempts in a window</td>
+                <td><code>ConsumeAsync</code>, <code>ExhaustedAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthProofBudget</code></td>
+                <td>Counts an account's wrong attempts</td>
+                <td><code>IsExhausted</code>, <code>Fail</code>, <code>Clear</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthAccountSecurity</code></td>
+                <td>Locks and saves an account's security state</td>
+                <td><code>ReadAsync</code>, <code>LockAsync</code>, <code>SaveAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthAuthenticator</code></td>
+                <td>Authenticator codes</td>
+                <td><code>Prepare</code>, <code>VerifyPending</code>, <code>Activate</code>, <code>Accept</code>,
+                <code>Remove</code></td>
+            </tr>
+            <tr>
+                <td><code>GoogleTokenClient</code>, <code>MicrosoftTokenClient</code></td>
+                <td>Check an ID token, or redeem a code</td>
+                <td><code>ValidateAsync</code>, <code>RedeemAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthProviderLinks</code></td>
+                <td>The links between accounts and providers</td>
+                <td><code>ReadForUpdateAsync</code>, <code>ListAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthOperations</code></td>
+                <td>The handles of steps</td>
+                <td><code>Write</code>, <code>Read</code>, <code>IsExpired</code>, <code>IsProvenBy</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        <code>AuthSessions</code>, <code>PhoneCodes</code> and the others that write to the database work on your
+        <code>DbContext</code>. By default each call saves in a transaction of its own, so call them with nothing
+        pending on the context.
+    </p>
+</DocSection>
+
+<DocSection Title="Registration">
+    <p>
+        Unlike the endpoints package, nothing is registered for you: make each service with its settings.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var keys = new SigningKeyRing(new SigningKeyRingOptions
+{
+    PrivateKeyBase64 = builder.Configuration[""Auth:PrivateKey""]!,
+});
+
+var sessionOptions = new AuthSessionOptions<Member>
+{
+    Issuer = ""https://members.example.com"",
+    RefreshTokenKey = Convert.FromBase64String(builder.Configuration[""Auth:RefreshTokenKey""]!),
+};
+
+builder.Services.AddSingleton(keys);
+
+builder.Services.AddScoped(sp => new AuthSessions<MemberLogin, Member>(
+    sp.GetRequiredService<MembersDb>(),
+    keys,
+    sessionOptions));")" />
+</DocSection>
+
+<DocSection Title="Settings">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Class</th><th>Settings</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>AuthSessionOptions&lt;TAccount&gt;</code></td>
+                <td>The same as <a href="/authentication/settings#sessions-and-tokens"><code>o.Sessions</code></a>, and
+                two more below.</td>
+            </tr>
+            <tr>
+                <td><code>SigningKeyRingOptions</code></td>
+                <td>The same as <a href="/authentication/settings#signing-keys"><code>o.SigningKeys</code></a>.</td>
+            </tr>
+            <tr>
+                <td><code>PhoneCodeOptions</code>, <code>EmailCodeOptions</code></td>
+                <td>The same as <a href="/authentication/settings#codes"><code>o.Codes</code></a>. Here
+                <code>Secret</code> is <strong>required</strong>, at least 32 bytes.</td>
+            </tr>
+            <tr>
+                <td><code>AuthProofBudgetOptions</code></td>
+                <td><code>MaximumFailures</code> 10, <code>Window</code> 15 minutes.</td>
+            </tr>
+            <tr>
+                <td><code>AuthTotpPolicy</code></td>
+                <td><code>Digits</code> 6, <code>PeriodSeconds</code> 30, <code>WindowPast</code> 1,
+                <code>WindowFuture</code> 1.</td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswordSignInOptions</code></td>
+                <td><code>VerifiedOnly</code> true; <code>Throttle</code>, no limits until you set it;
+                <code>Keys</code>, how a name is normalized.</td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswordThrottle</code></td>
+                <td><code>Secret</code> required; <code>PerIdentifier</code> and <code>PerAddress</code>, no limit until
+                you set them; <code>Window</code> 15 minutes.</td>
+            </tr>
+            <tr>
+                <td><code>AuthDeviceSignInOptions</code></td>
+                <td><code>Clients</code> and <code>VerificationUri</code> required; the limits as in <a
+                href="/authentication/settings#screens">Screens</a>.</td>
+            </tr>
+            <tr>
+                <td><code>ProviderClient</code></td>
+                <td>The client ID and secret; <code>AppClientIds</code> for mobile apps.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Two session settings matter only here:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>UseSecurityState&lt;TState&gt;()</code></td>
+                <td>Ends a session at its next refresh when the account's security version was raised. The ready-made
+                endpoints call it for you. <strong>Call it yourself</strong>, or a new password signs nobody out by
+                itself.</td>
+            </tr>
+            <tr>
+                <td><code>HostTransactions</code></td>
+                <td>True when your code opens the transaction around every call that changes sessions, and commits
+                it.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCallout Type="DocCalloutType.Warning">
+        The attempt limits of a password sign-in are off until you set <code>AuthPasswordSignInOptions.Throttle</code>.
+        The count for each account (<code>AuthProofBudget</code>) works without it.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Flows">
+    <p>
+        A flow is the order of the checks of one thing, with everything that is easy to forget in it: counting a wrong
+        attempt before answering, taking the same time for a name nobody has, ending the other sessions. The ready-made
+        endpoints and ShiftIdentity both run them. Use one instead of calling the services one by one.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Flow</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>AuthPasswordLoginFlow&lt;TAccount&gt;</code></td>
+                <td>Signs in with a password</td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswordChangeFlow</code></td>
+                <td>Changes a password</td>
+            </tr>
+            <tr>
+                <td><code>AuthAuthenticatorFlow</code></td>
+                <td>Takes a code, adds, replaces and removes an authenticator</td>
+            </tr>
+            <tr>
+                <td><code>AuthRefreshFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Renews a session</td>
+            </tr>
+            <tr>
+                <td><code>AuthSignOutFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Signs a device out</td>
+            </tr>
+            <tr>
+                <td><code>AuthDevicesFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Signs out one device, or the others</td>
+            </tr>
+            <tr>
+                <td><code>AuthDeviceSignInFlow&lt;TRow&gt;</code></td>
+                <td>Signs in a screen</td>
+            </tr>
+            <tr>
+                <td><code>AuthProviderRedirectFlow&lt;TState&gt;</code></td>
+                <td>The way to Google or Microsoft and back</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The abstract ones ask your class for what only you know: your table, your transaction, your accounts.
+    </p>
+</DocSection>
+
+<DocSection Title="Your own code provider">
+    <DocCodeBlock Language="csharp" Code="@(@"public class LogCodeSender(ILogger<LogCodeSender> logger) : IPhoneCodeProvider, IEmailCodeProvider
+{
+    public static readonly EventId CodeSent = new(1, nameof(CodeSent));
+
+    // The package makes the codes and checks them. This class only delivers.
+    public bool ChecksCodes => false;
+
+    public Task<bool> SendAsync(PhoneCodeMessage message, CancellationToken cancellationToken)
+    {
+        return Send(message.Purpose, message.Phone, message.Code);
+    }
+
+    public Task<bool> SendAsync(EmailCodeMessage message, CancellationToken cancellationToken)
+    {
+        return Send(message.Purpose, message.Email, message.Code);
+    }
+
+    private Task<bool> Send(string purpose, string to, string? code)
+    {
+        logger.LogInformation(CodeSent, ""Code {Code} to {To}, for {Purpose}."", code, to, purpose);
+
+        return Task.FromResult(true);
+    }
+}")" />
+    <p>
+        This one writes the code to the log, for development only. A real one sends it, and never logs it.
+    </p>
+</DocSection>

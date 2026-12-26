@@ -1,0 +1,259 @@
+@page "/authentication/example-customer-app"
+
+<DocPageMeta Title="Example: a customer app"
+             Section="Authentication"
+             Order="150"
+             Status="DocPageStatus.Draft"
+             Description="A whole customer API on the ready-made endpoints: the account, the settings, the addresses with their requests and answers, and the web app that uses them."
+             Keywords="authentication,example,customer,sample,ShiftIdentity.Auth.Sample,AddShiftAuthEndpoints,api/account,register,login,me,Google,Microsoft,screen,blazor" />
+
+<DocSection Title="What it is">
+    <p>
+        The sample in the ShiftIdentity repository, <code>samples/ShiftIdentity.Auth.Sample</code>: an API whose
+        <strong>customers</strong> register by themselves, each with a city and a language, and a Blazor app beside it.
+        It uses every way to sign in, and customizes a little of everything. All the code on this page is from it.
+    </p>
+</DocSection>
+
+<DocSection Title="The account and the DbContext">
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary>The sample's account: the package's base class, with the phone, the email and the password, and its own columns.</summary>
+public class Customer : AuthAccount<Customer>
+{
+    // The sample's own columns: the package never reads them.
+    public string? City { get; set; }
+
+    public string PreferredLanguage { get; set; } = ""en"";
+
+    /// <summary>Set by the sample's staff. No request of a customer carries it, so a customer cannot change it.</summary>
+    public int CreditLimit { get; set; }
+}
+
+/// <summary>A signed-in device of a customer.</summary>
+public class CustomerSession : AuthSession<CustomerSession>;
+
+/// <summary>The sample's one context: its accounts, and the package's tables, which the registration adds by itself.</summary>
+public class SampleDb(DbContextOptions<SampleDb> options) : ShiftDbContext(options)
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<CustomerSession> CustomerSessions => Set<CustomerSession>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // The package's tables and the base class's columns are configured in here.
+        base.OnModelCreating(modelBuilder);
+
+        // Only the sample's own columns are left.
+        modelBuilder.Entity<Customer>(x =>
+        {
+            x.Property(c => c.City).HasMaxLength(100);
+            x.Property(c => c.PreferredLanguage).HasMaxLength(10);
+        });
+    }
+}")" />
+</DocSection>
+
+<DocSection Title="Basic configuration">
+    <DocCodeBlock Language="csharp" Code="@(@"{{src:ShiftIdentity/samples/ShiftIdentity.Auth.Sample/Program.cs|builder.Services
+    .AddShiftAuthEndpoints|// One step of the sign-in logic itself|0}}")" />
+    <DocCodeBlock Language="csharp" Code="@(@"var auth = app.MapShiftAuthEndpoints<Customer, CustomerSession>(o =>
+{
+    o.Prefix = ""api/account"";
+
+    o.Routes[AuthEndpoints.Refresh] = ""token/refresh"";
+    o.Routes[AuthEndpoints.SignOut] = ""sign-out"";
+
+    // One endpoint, changed as any minimal API endpoint is.
+    o.Configure(AuthEndpoints.Register, x => x.WithSummary(""Registers a customer, with their city and language.""));
+});
+
+// What holds for every endpoint goes on their group: a tag here, and a filter or a policy of the host's the same way.
+auth.WithTags(""Account"");")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""ConnectionStrings"": { ""SQLServer"": """" },
+  ""Auth"": {
+    ""Issuer"": ""https://shop.example.com"",
+    ""RefreshTokenKey"": """",
+    ""MfaKey"": """",
+    ""PrivateKey"": """",
+    ""SignInPage"": ""https://shop.example.com/sign-in"",
+    ""GoogleClientId"": """",
+    ""GoogleClientSecret"": """",
+    ""MicrosoftClientId"": """",
+    ""MicrosoftClientSecret"": """",
+    ""DevicePage"": ""https://shop.example.com/device""
+  }
+}")" />
+    <p>
+        The empty values come from user secrets and the host's configuration. <a
+        href="/authentication/settings">Settings</a> explains each one, and <a
+        href="/authentication/customize">Customize</a> the classes in <code>Replace</code> and <code>Add</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="Its endpoints">
+    <p>
+        Under <code>api/account</code>, with two addresses renamed:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>What it does</th><th>What is the sample's</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST codes/send</code></td>
+                <td>A code to register or to sign in</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>POST register</code></td>
+                <td>A new customer</td>
+                <td><code>City</code> and <code>PreferredLanguage</code></td>
+            </tr>
+            <tr>
+                <td><code>POST login</code>, <code>login/code</code>, <code>login/mfa</code></td>
+                <td>Sign in</td>
+                <td>A greeting in the answer of <code>login</code></td>
+            </tr>
+            <tr>
+                <td><code>POST token/refresh</code>, <code>POST sign-out</code></td>
+                <td>Renew, sign out</td>
+                <td>The addresses</td>
+            </tr>
+            <tr>
+                <td><code>GET me</code>, <code>PUT me</code></td>
+                <td>The customer</td>
+                <td>The fields</td>
+            </tr>
+            <tr>
+                <td><code>POST password/forgot</code>, <code>password/reset</code>, <code>password-change</code> and its
+                steps</td>
+                <td>Passwords</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>GET mfa</code> and its steps</td>
+                <td>The authenticator</td>
+                <td>It logs a wrong code</td>
+            </tr>
+            <tr>
+                <td><code>GET sessions</code>, <code>POST sessions/sign-out</code>, <code>/sign-out-others</code></td>
+                <td>Devices</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>POST sessions/sign-out-all</code></td>
+                <td>Signs out everywhere</td>
+                <td>The whole endpoint</td>
+            </tr>
+            <tr>
+                <td><code>POST providers/...</code></td>
+                <td>Google and Microsoft, both ways</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>POST device/...</code></td>
+                <td>Screens</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <h3>Register</h3>
+    <p>
+        First a code, then the account:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{ ""Email"": ""alice@example.com"", ""Purpose"": 2 }")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Email"": ""alice@example.com"",
+  ""Password"": ""a long walk by the river"",
+  ""Code"": ""179028"",
+  ""DeviceID"": ""laptop"",
+  ""City"": ""Erbil"",
+  ""PreferredLanguage"": ""en""
+}")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""registered"",
+  ""Account"": {
+    ""City"": ""Erbil"",
+    ""PreferredLanguage"": ""en"",
+    ""MemberSince"": ""2026-12-26T15:30:10+00:00"",
+    ""ID"": ""1"",
+    ""Phone"": null,
+    ""Email"": ""alice@example.com""
+  },
+  ""Session"": {
+    ""Token"": ""(the access token)"",
+    ""TokenLifeTimeInSeconds"": 900,
+    ""RefreshToken"": ""(the refresh token)"",
+    ""RefreshTokenLifeTimeInSeconds"": 1209600,
+    ""Flow"": 0,
+    ""UserData"": {
+      ""ID"": ""1"",
+      ""Username"": ""alice@example.com"",
+      ""FullName"": """",
+      ""Emails"": [ { ""Email"": ""alice@example.com"", ""IsVerified"": true } ],
+      ""Phones"": null
+    }
+  }
+}")" />
+    <h3>Sign in</h3>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Username"": ""alice@example.com"",
+  ""Password"": ""a long walk by the river"",
+  ""CodeChallenge"": ""dkH8Kb2aChoug6Ni6foXODdCTlbZQ0BSxbFOZgz049c"",
+  ""DeviceID"": ""phone""
+}")" />
+    <p>
+        The answer is a <code>session</code> as above, with the sample's own field beside <code>kind</code>:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{ ""kind"": ""session"", ""Greeting"": ""Welcome back."", ""Session"": { ""Token"": ""..."", ""RefreshToken"": ""..."" } }")" />
+    <h3>Change the customer's own fields</h3>
+    <p>
+        <code>PUT me</code>, with the access token:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{ ""City"": ""Duhok"", ""PreferredLanguage"": ""ku"" }")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""account"",
+  ""Account"": {
+    ""City"": ""Duhok"",
+    ""PreferredLanguage"": ""ku"",
+    ""MemberSince"": ""2026-12-26T15:30:10+00:00"",
+    ""ID"": ""1"",
+    ""Phone"": null,
+    ""Email"": ""alice@example.com""
+  }
+}")" />
+    <h3>A refusal, in the sample's words</h3>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""refused"",
+  ""Code"": 1,
+  ""PasswordFailure"": null,
+  ""Reason"": ""InvalidCredentials"",
+  ""Message"": { ""Title"": ""The phone, the email or the password is wrong."", ""Body"": null, ""For"": null, ""SubMessages"": null }
+}")" />
+</DocSection>
+
+<DocSection Title="The web app">
+    <p>
+        <code>samples/ShiftIdentity.Auth.Sample.Web</code> has a page for each of these. <a
+        href="/authentication/client-app">The client app</a> explains what it does with the tokens.
+    </p>
+</DocSection>
+
+<DocSection Title="Run it">
+    <p>
+        The sample runs on SQL Server Express (<code>localhost\sqlexpress</code>) and creates its database when it
+        starts. Run <code>ShiftIdentity.Auth.Sample</code> and open <code>http://localhost:5181</code>. The API's
+        description is at <code>/scalar</code>. Register with an email or a phone number: the code is in the console. To
+        sign in a screen, open <code>/screen</code> in a private window, and the address it shows in the window you are
+        signed in with.
+    </p>
+    <p>
+        Google and Microsoft need clients of your own. Register
+        <code>http://localhost:5181/api/account/providers/google/callback</code>, and keep the secret out of the
+        repository:
+    </p>
+    <DocCodeBlock Language="bash" Code="@(@"cd samples/ShiftIdentity.Auth.Sample
+dotnet user-secrets set ""Auth:GoogleClientId"" ""(your client ID)""
+dotnet user-secrets set ""Auth:GoogleClientSecret"" ""(your client secret)""")" />
+</DocSection>

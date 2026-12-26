@@ -1,0 +1,399 @@
+@page "/authentication/customize"
+
+<DocPageMeta Title="Customize"
+             Section="Authentication"
+             Order="70"
+             Status="DocPageStatus.Draft"
+             Description="Your own fields on the requests and answers, your own rules and steps, whole endpoints replaced or added, and the account on a table you already have."
+             Keywords="authentication,customize,Replace,Add,RegisterRequest,AccountResponse,UpdateAccountRequest,CheckAsync,FillAccountAsync,CanSignInAsync,OnSignedInAsync,HandleAsync,ShiftMapper,flows,AuthAuthenticatorFlow,IAuthAccountStore,AuthAccount" />
+
+<DocSection Title="What you can change">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>You want</th><th>Do this</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Another address, or an endpoint off</td>
+                <td><a href="/authentication/settings#where-the-endpoints-are">Settings</a></td>
+            </tr>
+            <tr>
+                <td>Your own fields in a request or an answer</td>
+                <td>Derive the record, and name it in an endpoint class</td>
+            </tr>
+            <tr>
+                <td>A rule of your own, or work after something happened</td>
+                <td>Override a step of the endpoint</td>
+            </tr>
+            <tr>
+                <td>Something else entirely</td>
+                <td>Override <code>HandleAsync</code>, and call the base</td>
+            </tr>
+            <tr>
+                <td>One step of the logic, for every endpoint that runs it</td>
+                <td>Derive the flow</td>
+            </tr>
+            <tr>
+                <td>An endpoint beside the others</td>
+                <td><code>Add</code> a class of your own</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The code on this page is from the sample in the ShiftIdentity repository,
+        <code>samples/ShiftIdentity.Auth.Sample</code>: a customer with a city, a language and a credit limit.
+    </p>
+</DocSection>
+
+<DocSection Title="Your own fields">
+    <p>
+        Derive from the package's records and add your fields. They go to and from your account by name, with no mapping
+        code. Add the package <code>ShiftSoftware.ShiftMapper</code> to your project for it: it writes the maps when you
+        build.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary>Register, with the sample's own fields beside the package's phone, email, password and code.</summary>
+public record CustomerRegisterRequest : RegisterRequest
+{
+    [MaxLength(100)]
+    public string? City { get; init; }
+
+    /// <summary>Left out, the customer gets the language of their browser or phone.</summary>
+    [MaxLength(10)]
+    public string? PreferredLanguage { get; init; }
+}
+
+/// <summary>What a customer may change on their own account: these fields and no others.</summary>
+public record CustomerUpdateRequest : UpdateAccountRequest
+{
+    [MaxLength(100)]
+    public string? City { get; init; }
+
+    [Required, MaxLength(10)]
+    public string? PreferredLanguage { get; init; }
+}
+
+/// <summary>The customer in every answer.</summary>
+public record CustomerProfile : AccountResponse
+{
+    public string? City { get; set; }
+
+    public string PreferredLanguage { get; set; } = """";
+
+    /// <summary>When the customer registered. The customer has it under another name, so <c>CustomerMapper</c> maps it.</summary>
+    public DateTimeOffset MemberSince { get; set; }
+}")" />
+    <p>
+        Name them in endpoint classes, and name the classes in the registration:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// <summary><c>GET me</c> with the sample's fields.</summary>
+public class CustomerMe : MeEndpoint<Customer, CustomerSession, CustomerProfile>;
+
+/// <summary><c>PUT me</c>: it is there because the sample says here which fields a customer may change.</summary>
+public class CustomerUpdateMe : UpdateMeEndpoint<Customer, CustomerSession, CustomerUpdateRequest, CustomerProfile>;")" />
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services
+    .AddShiftAuthEndpoints<SampleDb, Customer, CustomerSession>(o => { ... })
+    .Replace<CustomerRegister>()
+    .Replace<CustomerMe>()
+    .Replace<CustomerUpdateMe>();")" />
+    <p>
+        <code>PUT me</code> is there from now on, for exactly the fields of your request. The package's own fields
+        (phone, email, password, code) are never written from yours.
+    </p>
+    <DocCallout Type="DocCalloutType.Warning">
+        Never put a column on a request that a person must not set. The sample's customer has a
+        <code>CreditLimit</code>. No request has it, so no customer can change it.
+    </DocCallout>
+    <p>
+        A field with another name than the account's column is written in a mapper class. It replaces the automatic map
+        for that pair, and nothing registers it:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerMapper : ShiftMapperBase
+{
+    public CustomerMapper()
+    {
+        // City and PreferredLanguage still go by name. The package keeps its own fields to itself in this map too.
+        CreateMap<Customer, CustomerProfile>()
+            .ForMember(x => x.MemberSince, x => x.MapFrom(c => c.CreateDate));
+    }
+}")" />
+    <p>
+        The devices work the same way: put a column on your session class, the same name on a record that derives from
+        <code>SessionView</code>, and replace the endpoint with <code>class MySessions : SessionsEndpoint&lt;Customer,
+        CustomerSession, MySessionView&gt;</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="Steps of an endpoint">
+    <p>
+        Each endpoint is a class with small steps. Override one, and the rest, every check included, stays the
+        package's. The class is made for each request, so its constructor takes any service of yours.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Step</th><th>When it runs</th><th>On</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>CheckAsync</code></td>
+                <td>First. Throw to refuse.</td>
+                <td>Every endpoint</td>
+            </tr>
+            <tr>
+                <td><code>FillAccountAsync</code></td>
+                <td>After your fields went onto the account, before it is saved</td>
+                <td>Register, <code>PUT me</code>, providers</td>
+            </tr>
+            <tr>
+                <td><code>CanSignInAsync</code></td>
+                <td>After the proof was right, before the session</td>
+                <td>Every endpoint that can end in a session</td>
+            </tr>
+            <tr>
+                <td><code>ToResponseAsync</code></td>
+                <td>Makes the account, or a device, for the answer</td>
+                <td>Register, <code>me</code>, sessions</td>
+            </tr>
+            <tr>
+                <td><code>OnRegisteredAsync</code>, <code>OnSignedInAsync</code>, <code>OnRefreshedAsync</code>,
+                <code>OnSignedOutAsync</code>, <code>OnChangedAsync</code>, ...</td>
+                <td>After it was saved</td>
+                <td>Each endpoint has its own</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerRegister(IConfiguration settings, ShiftAuthLocalizer localizer)
+    : RegisterEndpoint<Customer, CustomerSession, CustomerRegisterRequest, CustomerProfile>
+{
+    private static readonly string[] Languages = [""en"", ""ku"", ""ar""];
+
+    /// <summary>Runs first. A refusal here leaves no account, and the code the customer was sent still works later.</summary>
+    protected override Task CheckAsync(CustomerRegisterRequest request, AuthEndpointContext context)
+    {
+        if (!settings.GetValue(""Sample:RegistrationOpen"", true))
+        {
+            // Any status, message and code of the host's own, the message in the customer's language. The code is the
+            // answer's Reason.
+            throw new ShiftEntityException(
+                new Message(localizer[""New accounts are closed for now.""]),
+                StatusCodes.Status403Forbidden,
+                new() { [""Code""] = ""RegistrationClosed"" });
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Runs after the request's fields went onto the customer, and before the customer is saved.</summary>
+    protected override Task FillAccountAsync(CustomerRegisterRequest request, Customer account, AuthEndpointContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.PreferredLanguage))
+            account.PreferredLanguage = LanguageOf(context.HttpContext.Request.GetTypedHeaders());
+
+        return Task.CompletedTask;
+    }
+
+    // The first language the customer's device asks for that the sample has.
+    private static string LanguageOf(RequestHeaders headers)
+    {
+        var asked = headers.AcceptLanguage
+            .OrderByDescending(x => x.Quality ?? 1)
+            .Select(x => x.Value.ToString().Split('-')[0].ToLowerInvariant());
+
+        return asked.FirstOrDefault(Languages.Contains) ?? Languages[0];
+    }
+}")" />
+    <p>
+        A refusal is a <code>ShiftEntityException</code>: your message, your status code, and your <code>Reason</code>
+        under <code>Code</code>.
+    </p>
+</DocSection>
+
+<DocSection Title="Replace a whole endpoint">
+    <p>
+        For what no step covers, override <code>HandleAsync</code> and call the base. Its answer can be changed before
+        the person gets it.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerSignIn(ILogger<CustomerSignIn> logger, ShiftAuthLocalizer localizer) : SignInEndpoint<Customer, CustomerSession>
+{
+    public override async Task<AuthEndpointResult<SignInAnswer>> HandleAsync(SignInRequest request, AuthEndpointContext context)
+    {
+        AuthEndpointResult<SignInAnswer> result;
+
+        try
+        {
+            result = await base.HandleAsync(request, context);
+        }
+        catch (ShiftEntityException refusal)
+        {
+            // Who tried is left out: a log is read by more people than the accounts are.
+            logger.LogWarning(""A sign-in was refused: {Code}."", refusal.AdditionalData?.GetValueOrDefault(AuthFailure.CodeKey));
+
+            throw;
+        }
+
+        // Not while a step is still needed.
+        if (result.Answer is { Session: not null } signedIn)
+        {
+            result.Answer = new CustomerSignInAnswer(signedIn)
+            {
+                Greeting = localizer[""Welcome back.""],
+            };
+        }
+
+        return result;
+    }
+}")" />
+</DocSection>
+
+<DocSection Title="Change a step of the logic">
+    <p>
+        An endpoint class changes one address. What several addresses do is in a <strong>flow</strong>, a class of
+        ShiftIdentity.Auth. Derive it and register yours as the flow it derives from, before or after
+        <code>AddShiftAuthEndpoints</code>.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class CustomerAuthenticatorFlow(AuthAuthenticator authenticator, AuthProofBudget budget, ILogger<CustomerAuthenticatorFlow> logger)
+    : AuthAuthenticatorFlow(authenticator, budget)
+{
+    /// <summary>Runs after the wrong code was counted. The endpoint refuses it whatever happens here.</summary>
+    protected override void OnWrongCode(IAuthenticatorState state)
+    {
+        logger.LogWarning(""Customer {CustomerID} gave a wrong authenticator code."", state.AccountID);
+    }
+}")" />
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services.AddScoped<AuthAuthenticatorFlow, CustomerAuthenticatorFlow>();")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Flow</th><th>What it does</th><th>Steps</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>AuthAuthenticatorFlow</code></td>
+                <td>Takes a code, makes a new authenticator the account's, and turns it off</td>
+                <td><code>HasUsedAttempts</code>, <code>OnWrongCode</code>, <code>OnWrongFirstCode</code>,
+                <code>ClearAttempts</code>, <code>Remove</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthPasswordChangeFlow</code></td>
+                <td>Takes the current password and sets the new one</td>
+                <td><code>IsLocked</code>, <code>OnWrongPassword</code>, <code>Upgrade</code>,
+                <code>ClearAttempts</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthRefreshFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Renews a session</td>
+                <td><code>Read</code>, <code>RenewAsync</code>, <code>RefreshExpiredAsync</code>,
+                <code>RefreshWithoutSessionAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthSignOutFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Signs this device out</td>
+                <td><code>Read</code>, <code>EndAsync</code>, <code>SignOutWithoutSessionAsync</code></td>
+            </tr>
+            <tr>
+                <td><code>AuthDevicesFlow&lt;TAccount, TSession&gt;</code></td>
+                <td>Signs out one device, or the others</td>
+                <td><code>Read</code>, <code>EndAsync</code>, <code>EndOthersAsync</code>,
+                <code>SignOutOthersWithoutSessionAsync</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCallout Type="DocCalloutType.Warning">
+        <code>HasUsedAttempts</code> and <code>ClearAttempts</code> are what stops somebody from guessing codes. Add to
+        them, and keep the call of the base.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Add an endpoint">
+    <p>
+        Your own endpoint is a class like the package's: it answers and refuses the same way, and has a name, a group
+        and a route for the options. The sample signs out every device of the customer, this one too:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class SignOutEverywhere(AuthSessions<CustomerSession, Customer> sessions, ShiftAuthLocalizer localizer)
+    : AuthEndpoint<AuthNoRequest, DevicesSignedOutAnswer>
+{
+    public override async Task<AuthEndpointResult<DevicesSignedOutAnswer>> HandleAsync(AuthNoRequest request, AuthEndpointContext context)
+    {
+        // An access token is good for some minutes after its session ended. One that was signed out may not act on the rest.
+        if (context.User.AccountID() is not { } accountID
+            || context.User.SessionID() is not { } sessionID
+            || !await sessions.IsLiveAsync(accountID, sessionID, context.CancellationToken))
+        {
+            throw AuthFailure.Exception(400, AuthResultCode.SessionEnded, localizer[""The session has ended. Sign in again.""]);
+        }
+
+        var count = await sessions.RevokeAllAsync(accountID, SessionRevokeReason.SignedOutEverywhere, context.CancellationToken);
+
+        return AuthEndpointResult<DevicesSignedOutAnswer>.Ok(new() { Count = count });
+    }
+}")" />
+    <DocCodeBlock Language="csharp" Code="@(@".Add<SignOutEverywhere>(""SignOutEverywhere"", AuthEndpointGroups.Sessions, ""POST"", ""sessions/sign-out-all"", signedIn: true)")" />
+    <p>
+        With <code>signedIn: true</code>, a call without a good access token is refused before your class runs. Any
+        other minimal API endpoint can go on the group that <code>MapShiftAuthEndpoints</code> returns.
+    </p>
+</DocSection>
+
+<DocSection Title="An account on a table you have">
+    <p>
+        <code>AuthAccount&lt;T&gt;</code> is the short way. An account on an existing table, whose columns have other
+        names, implements the interfaces of the ways it signs in with:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class Member : ShiftEntity<Member>, IPhoneAuthAccount
+{
+    public string PhoneNumber { get; set; } = """";
+
+    public bool Blocked { get; set; }
+
+    // The package asks for Phone. The column keeps its name.
+    string? IPhoneAuthAccount.Phone
+    {
+        get => PhoneNumber;
+        set => PhoneNumber = value ?? """";
+    }
+
+    public bool CanSignIn => !Blocked && !IsDeleted;
+}")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Interface</th><th>For</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>IAuthAccount</code></td>
+                <td>Every account: <code>ID</code> and <code>CanSignIn</code></td>
+            </tr>
+            <tr>
+                <td><code>IPasswordAuthAccount</code></td>
+                <td>Passwords</td>
+            </tr>
+            <tr>
+                <td><code>IPhoneAuthAccount</code></td>
+                <td>Codes by phone</td>
+            </tr>
+            <tr>
+                <td><code>IEmailAuthAccount</code></td>
+                <td>Codes by email, and finding an account by the email a provider verified</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Turn off what your account cannot do. This one has no password, so set <code>o.Password.Enabled = false</code>.
+        The API stops when it starts if a way to sign in is on and the account has nothing for it.
+    </p>
+</DocSection>
+
+<DocSection Title="The account store">
+    <p>
+        The endpoints load and save accounts through an account store. It is chosen for you, in this order:
+    </p>
+    <ol>
+        <li>The one you set with <code>o.UseAccountStore&lt;T&gt;()</code>.</li>
+        <li>Your own ShiftRepository for the account, when you have one. Your code in it runs for these endpoints
+        too.</li>
+        <li>A plain ShiftRepository, for an account that is a ShiftEntity.</li>
+        <li>EF Core directly, for any other class.</li>
+    </ol>
+    <p>
+        To change how accounts are made or saved, override the repository you have, or derive from
+        <code>ShiftRepositoryAccountStore</code> and name it with <code>UseAccountStore</code>.
+    </p>
+</DocSection>

@@ -1,0 +1,640 @@
+@page "/authentication/endpoints"
+
+<DocPageMeta Title="Endpoints"
+             Section="Authentication"
+             Order="40"
+             Status="DocPageStatus.Draft"
+             Description="Every ready-made endpoint, with when it is there, what it takes and what it answers."
+             Keywords="authentication,endpoints,reference,request,response,api/auth,register,login,refresh,logout,me,codes,password,sessions,mfa,providers,device,json,AuthEndpoints,AuthEndpointGroups" />
+
+<DocSection Title="Read this first">
+    <ul>
+        <li>The addresses here are under the prefix, <code>api/auth</code> unless you <a
+        href="/authentication/settings#where-the-endpoints-are">change it</a>.</li>
+        <li><strong>Name</strong> is the endpoint's name in <code>AuthEndpoints</code>, for the options.</li>
+        <li><strong>Who</strong> says what the request needs: <em>anyone</em>, an <em>access token</em>
+        (<code>Authorization: Bearer</code>), or the <em>handle</em> of a step (<code>Authorization:
+        Operation</code>).</li>
+        <li>Every answer has a <code>kind</code>. When a request is refused, the answer is <code>refused</code>: see <a
+        href="/authentication/answers">Answers and refusals</a>.</li>
+        <li>The names of the answers are written as here, and a request may use any case. An API whose JSON options are
+        camelCase answers in camelCase, apart from <code>kind</code>, which never changes.</li>
+        <li>A field with <code>?</code> can be left out.</li>
+    </ul>
+    <p>
+        Your API also describes them itself: with <code>Microsoft.AspNetCore.OpenApi</code>, every endpoint is in the
+        OpenAPI document with its request and answer.
+    </p>
+</DocSection>
+
+<DocSection Title="Account">
+    <h3>Register</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <tbody>
+            <tr>
+                <td>Address</td>
+                <td><code>POST register</code></td>
+            </tr>
+            <tr>
+                <td>Name</td>
+                <td><code>Register</code></td>
+            </tr>
+            <tr>
+                <td>Who</td>
+                <td>Anyone</td>
+            </tr>
+            <tr>
+                <td>There when</td>
+                <td>Passwords or codes are on</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Phone"": ""+964 750 123 4567"",
+  ""Email"": ""alice@example.com"",
+  ""Password"": ""a long walk by the river"",
+  ""Code"": ""179028"",
+  ""DeviceID"": ""laptop""
+}")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Field</th><th>What it is</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Phone?</code>, <code>Email?</code></td>
+                <td>At least one of them.</td>
+            </tr>
+            <tr>
+                <td><code>Password?</code></td>
+                <td>Required while passwords are on, and refused while they are off. 15 to 128 characters.</td>
+            </tr>
+            <tr>
+                <td><code>Code?</code></td>
+                <td>The code sent to the phone or the email for purpose 2. It proves that it is theirs. Required while
+                passwords are off.</td>
+            </tr>
+            <tr>
+                <td><code>DeviceID?</code></td>
+                <td>The device's own ID, up to 128 characters, kept on the session.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""registered"",
+  ""Account"": { ""ID"": ""1"", ""Phone"": ""+964 750 123 4567"", ""Email"": ""alice@example.com"" },
+  ""Session"": { ""Token"": ""..."", ""RefreshToken"": ""..."" }
+}")" />
+    <p>
+        <code>Session</code> is <a href="/authentication/answers#session">the tokens</a>. It is null when the account
+        cannot sign in yet, because nothing proved the phone or the email.
+    </p>
+    <h3>Sign in</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <tbody>
+            <tr>
+                <td>Address</td>
+                <td><code>POST login</code></td>
+            </tr>
+            <tr>
+                <td>Name</td>
+                <td><code>SignIn</code></td>
+            </tr>
+            <tr>
+                <td>Who</td>
+                <td>Anyone</td>
+            </tr>
+            <tr>
+                <td>There when</td>
+                <td>Passwords are on</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Username"": ""alice@example.com"",
+  ""Password"": ""a long walk by the river"",
+  ""CodeChallenge"": ""dkH8Kb2aChoug6Ni6foXODdCTlbZQ0BSxbFOZgz049c"",
+  ""DeviceID"": ""laptop""
+}")" />
+    <p>
+        <code>Username</code> is a username, an email or a phone. <code>CodeChallenge</code> is the challenge of the
+        app's verifier: see <a href="/authentication/how-it-works#steps">steps</a>. The answer is <code>session</code>
+        with the tokens, or <code>challenge</code> with the step that is still needed.
+    </p>
+    <h3>Give the authenticator's code</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <tbody>
+            <tr>
+                <td>Address</td>
+                <td><code>POST login/mfa</code></td>
+            </tr>
+            <tr>
+                <td>Name</td>
+                <td><code>SignInMfa</code></td>
+            </tr>
+            <tr>
+                <td>Who</td>
+                <td>The handle of a sign-in</td>
+            </tr>
+            <tr>
+                <td>There when</td>
+                <td>Passwords and the authenticator are on</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{ ""Code"": ""174057"", ""CodeVerifier"": ""a-verifier-of-the-app-that-is-43-characters"" }")" />
+    <p>
+        The answer is <code>session</code>, or the next <code>challenge</code>.
+    </p>
+    <h3>Set a password that is owed</h3>
+    <p>
+        A sign-in answers step 1 when the account must choose a new password (<code>RequireChangePassword</code>).
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST password-change/complete</code></td>
+                <td><code>ChangePasswordComplete</code></td>
+                <td>The handle</td>
+                <td><code>NewPassword</code>, <code>CodeVerifier</code></td>
+                <td><code>passwordChanged</code></td>
+            </tr>
+            <tr>
+                <td><code>POST password-change/mfa</code></td>
+                <td><code>ChangePasswordMfa</code></td>
+                <td>The handle</td>
+                <td><code>Code</code>, <code>CodeVerifier</code></td>
+                <td><code>challenge</code> or <code>passwordChanged</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <h3>Refresh</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <tbody>
+            <tr>
+                <td>Address</td>
+                <td><code>POST refresh</code></td>
+            </tr>
+            <tr>
+                <td>Name</td>
+                <td><code>Refresh</code></td>
+            </tr>
+            <tr>
+                <td>Who</td>
+                <td>Anyone who has the refresh token</td>
+            </tr>
+            <tr>
+                <td>There when</td>
+                <td>Always</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{ ""RefreshToken"": ""(the refresh token)"" }")" />
+    <p>
+        The answer is <code>session</code> with new tokens. Keep both: the old refresh token stops working.
+    </p>
+    <h3>Sign out</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <tbody>
+            <tr>
+                <td>Address</td>
+                <td><code>POST logout</code></td>
+            </tr>
+            <tr>
+                <td>Name</td>
+                <td><code>SignOut</code></td>
+            </tr>
+            <tr>
+                <td>Who</td>
+                <td>Anyone who has the refresh token</td>
+            </tr>
+            <tr>
+                <td>There when</td>
+                <td>Always</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{ ""RefreshToken"": ""(the refresh token)"" }")" />
+    <DocCodeBlock Language="json" Code="@(@"{ ""kind"": ""devicesSignedOut"", ""Count"": 1 }")" />
+    <p>
+        A token that is not one, or whose session ended already, answers <code>Count</code> 0. Signing out never fails
+        for the person.
+    </p>
+    <h3>The signed-in account</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>GET me</code></td>
+                <td><code>Me</code></td>
+                <td>Access token</td>
+                <td>Nothing</td>
+                <td><code>account</code></td>
+            </tr>
+            <tr>
+                <td><code>PUT me</code></td>
+                <td><code>UpdateMe</code></td>
+                <td>Access token</td>
+                <td>Your own fields</td>
+                <td><code>account</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{ ""kind"": ""account"", ""Account"": { ""ID"": ""1"", ""Phone"": null, ""Email"": ""alice@example.com"" } }")" />
+    <p>
+        <code>PUT me</code> is not there until you say which fields a person may change: see <a
+        href="/authentication/customize#your-own-fields">your own fields</a>.
+    </p>
+    <h3>Give up a step</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST operations/cancel</code></td>
+                <td><code>CancelOperation</code></td>
+                <td>Any handle</td>
+                <td><code>CodeVerifier</code></td>
+                <td><code>cancelled</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="Codes">
+    <p>
+        There when a phone or an email sender is set.
+    </p>
+    <h3>Send a code</h3>
+    <p>
+        <code>POST codes/send</code>, name <code>SendCode</code>, for anyone. Send a phone or an email, and what the
+        code is for: 1 to sign in, 2 to register.
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{ ""Email"": ""alice@example.com"", ""Purpose"": 1 }")" />
+    <p>
+        The answer is <strong>202</strong>, the same whether an account has the email or not:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""deliveryRequested"",
+  ""ResendAfter"": ""2026-12-26T15:31:13+00:00"",
+  ""ExpiresAt"": ""2026-12-26T15:40:13+00:00""
+}")" />
+    <h3>Sign in with a code</h3>
+    <p>
+        <code>POST login/code</code>, name <code>SignInCode</code>, for anyone. The answer is the one of
+        <code>login</code>.
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Email"": ""alice@example.com"",
+  ""Code"": ""664484"",
+  ""CodeChallenge"": ""dkH8Kb2aChoug6Ni6foXODdCTlbZQ0BSxbFOZgz049c"",
+  ""DeviceID"": ""phone""
+}")" />
+</DocSection>
+
+<DocSection Title="Password">
+    <p>
+        There while passwords are on. The first two also need codes.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST password/forgot</code></td>
+                <td><code>ForgotPassword</code></td>
+                <td>Anyone</td>
+                <td><code>Phone</code> or <code>Email</code></td>
+                <td><code>deliveryRequested</code> (202)</td>
+            </tr>
+            <tr>
+                <td><code>POST password/reset</code></td>
+                <td><code>ResetPassword</code></td>
+                <td>Anyone</td>
+                <td><code>Phone</code> or <code>Email</code>, <code>Code</code>, <code>NewPassword</code></td>
+                <td><code>returnToLogin</code></td>
+            </tr>
+            <tr>
+                <td><code>POST password-change</code></td>
+                <td><code>ChangePassword</code></td>
+                <td>Access token</td>
+                <td><code>CodeChallenge</code></td>
+                <td><code>challenge</code>, step 5</td>
+            </tr>
+            <tr>
+                <td><code>POST password-change/password</code></td>
+                <td><code>ChangePasswordProof</code></td>
+                <td>The handle</td>
+                <td><code>CurrentPassword</code>, <code>CodeVerifier</code></td>
+                <td><code>challenge</code>, step 0 or 1</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A new password signs out every device. After <code>password/reset</code> the person signs in again. After a
+        change, the device that asked gets a new session in the answer.
+    </p>
+    <h3>A password change, step by step</h3>
+    <ol>
+        <li><code>password-change</code> with the access token and <code>CodeChallenge</code> answers step 5: the
+        current password.</li>
+        <li><code>password-change/password</code> with <code>CurrentPassword</code> answers step 1, or step 0 first when
+        the account has an authenticator.</li>
+        <li><code>password-change/mfa</code> with <code>Code</code>, only for step 0, answers step 1.</li>
+        <li><code>password-change/complete</code> with <code>NewPassword</code> answers:</li>
+    </ol>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""passwordChanged"",
+  ""Continuation"": { ""kind"": ""session"", ""Session"": { ""Token"": ""..."", ""RefreshToken"": ""..."" } }
+}")" />
+</DocSection>
+
+<DocSection Title="Sessions">
+    <p>
+        There while refresh tokens rotate, which is the default. All need an access token.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>GET sessions</code></td>
+                <td><code>Sessions</code></td>
+                <td>Nothing</td>
+                <td><code>signedInDevices</code></td>
+            </tr>
+            <tr>
+                <td><code>POST sessions/sign-out</code></td>
+                <td><code>SignOutSession</code></td>
+                <td><code>SessionID</code></td>
+                <td><code>devicesSignedOut</code></td>
+            </tr>
+            <tr>
+                <td><code>POST sessions/sign-out-others</code></td>
+                <td><code>SignOutOthers</code></td>
+                <td>This device's <code>RefreshToken</code></td>
+                <td><code>session</code>, with new tokens for this device</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""signedInDevices"",
+  ""Devices"": [
+    {
+      ""ID"": 2,
+      ""App"": """",
+      ""Provider"": null,
+      ""Browser"": null,
+      ""OperatingSystem"": null,
+      ""SignedInAt"": ""2026-12-26T15:30:12+00:00"",
+      ""LastSeenAt"": ""2026-12-26T15:30:12+00:00"",
+      ""Current"": true,
+      ""DeviceID"": ""phone""
+    }
+  ]
+}")" />
+    <p>
+        <code>Current</code> is the device that asks. <code>App</code>, <code>Provider</code>, <code>Browser</code> and
+        <code>OperatingSystem</code> are for you to fill, from your own columns on the session: see <a
+        href="/authentication/customize#your-own-fields">Customize</a>.
+    </p>
+</DocSection>
+
+<DocSection Title="Mfa">
+    <p>
+        There while the authenticator is on.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>GET mfa</code></td>
+                <td><code>MfaStatus</code></td>
+                <td>Access token</td>
+                <td>Nothing</td>
+                <td><code>authenticatorStatus</code></td>
+            </tr>
+            <tr>
+                <td><code>POST mfa/start</code></td>
+                <td><code>MfaStart</code></td>
+                <td>Access token</td>
+                <td><code>CodeChallenge</code>, <code>Replace</code></td>
+                <td><code>challenge</code>, step 5 or 0</td>
+            </tr>
+            <tr>
+                <td><code>POST mfa/password</code></td>
+                <td><code>MfaPassword</code></td>
+                <td>The handle</td>
+                <td><code>CurrentPassword</code>, <code>CodeVerifier</code></td>
+                <td><code>challenge</code>, step 3</td>
+            </tr>
+            <tr>
+                <td><code>POST mfa/existing</code></td>
+                <td><code>MfaExisting</code></td>
+                <td>The handle</td>
+                <td><code>Code</code>, <code>CodeVerifier</code></td>
+                <td><code>challenge</code>, step 3</td>
+            </tr>
+            <tr>
+                <td><code>POST mfa/confirm</code></td>
+                <td><code>MfaConfirm</code></td>
+                <td>The handle</td>
+                <td><code>Code</code>, <code>CodeVerifier</code></td>
+                <td><code>mfaChanged</code></td>
+            </tr>
+            <tr>
+                <td><code>POST mfa/turn-off</code></td>
+                <td><code>MfaTurnOff</code></td>
+                <td>Access token</td>
+                <td><code>Code</code></td>
+                <td><code>mfaChanged</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        <code>Replace</code> is true exactly when the account has an authenticator already. A first one is proven with
+        the password (<code>mfa/password</code>), and another one with a code of the old one
+        (<code>mfa/existing</code>). Both answer the new authenticator:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""challenge"",
+  ""Challenge"": {
+    ""Step"": 3,
+    ""Handle"": ""..."",
+    ""ExpiresAt"": ""2026-12-26T15:40:06+00:00"",
+    ""Purpose"": 3,
+    ""NewAuthenticator"": {
+      ""Secret"": ""(the key, to type into the app)"",
+      ""Uri"": ""otpauth://totp/..."",
+      ""Svg"": ""(the same as a QR code)""
+    },
+    ""Provider"": null
+  }
+}")" />
+    <p>
+        The person adds it to their app and gives its first code to <code>mfa/confirm</code>:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""mfaChanged"",
+  ""Continuation"": { ""kind"": ""session"", ""Session"": { ""Token"": ""..."", ""RefreshToken"": ""..."" } },
+  ""PasswordAlsoChanged"": false
+}")" />
+    <p>
+        Adding, replacing and turning it off signs out every other device. <code>GET mfa</code> answers:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""authenticatorStatus"",
+  ""Enrolled"": true,
+  ""RecoveryRequired"": false,
+  ""Mandatory"": false,
+  ""MicrosoftOnly"": false
+}")" />
+    <p>
+        Only <code>Enrolled</code> changes here. The others are ShiftIdentity's.
+    </p>
+</DocSection>
+
+<DocSection Title="Providers">
+    <p>
+        Each provider has its endpoints while it is on. <code>{provider}</code> is <code>google</code> or
+        <code>microsoft</code>.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST providers/google</code></td>
+                <td><code>SignInGoogle</code></td>
+                <td>Anyone</td>
+                <td><code>IdToken</code>, <code>Nonce</code>, <code>CodeChallenge</code>, <code>DeviceID?</code></td>
+                <td>As <code>login</code></td>
+            </tr>
+            <tr>
+                <td><code>POST providers/microsoft</code></td>
+                <td><code>SignInMicrosoft</code></td>
+                <td>Anyone</td>
+                <td>The same</td>
+                <td>As <code>login</code></td>
+            </tr>
+            <tr>
+                <td><code>POST providers/{provider}/start</code></td>
+                <td><code>StartProviderSignIn</code></td>
+                <td>Anyone</td>
+                <td><code>CodeChallenge</code></td>
+                <td><code>providerRedirect</code></td>
+            </tr>
+            <tr>
+                <td><code>GET providers/{provider}/callback</code></td>
+                <td><code>ProviderCallback</code></td>
+                <td>The provider's redirect</td>
+                <td><code>code</code>, <code>state</code>, <code>error</code> in the query</td>
+                <td>302 to your page</td>
+            </tr>
+            <tr>
+                <td><code>POST providers/{provider}/complete</code></td>
+                <td><code>CompleteProviderSignIn</code></td>
+                <td>Anyone</td>
+                <td><code>Handle</code>, <code>CodeVerifier</code>, <code>DeviceID?</code></td>
+                <td>As <code>login</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        The first two are for an app that has the provider's own SDK. The last three are for a browser, and need
+        <code>Redirect</code> on the provider.
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{ ""kind"": ""providerRedirect"", ""Url"": ""https://accounts.google.com/o/oauth2/v2/auth?client_id=..."" }")" />
+    <p>
+        <a href="/authentication/google-and-microsoft">Google and Microsoft</a> explains both ways.
+    </p>
+</DocSection>
+
+<DocSection Title="Devices">
+    <p>
+        For a TV, a kiosk or another screen without a keyboard. There while device sign-in is on.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>Name</th><th>Who</th><th>Takes</th><th>Answers</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST device/authorize</code></td>
+                <td><code>StartDevice</code></td>
+                <td>The screen</td>
+                <td><code>ClientId</code></td>
+                <td><code>deviceAuthorizationStarted</code></td>
+            </tr>
+            <tr>
+                <td><code>POST device/token</code></td>
+                <td><code>PollDevice</code></td>
+                <td>The screen</td>
+                <td><code>DeviceCode</code></td>
+                <td><code>session</code>, or <code>refused</code> with <code>Error</code></td>
+            </tr>
+            <tr>
+                <td><code>GET device/{userCode}</code></td>
+                <td><code>Device</code></td>
+                <td>Anyone</td>
+                <td>The code in the address</td>
+                <td><code>deviceAuthorization</code></td>
+            </tr>
+            <tr>
+                <td><code>POST device/approve</code></td>
+                <td><code>ApproveDevice</code></td>
+                <td>Anyone</td>
+                <td><code>UserCode</code>, <code>Username</code>, <code>Password</code></td>
+                <td><code>deviceAuthorization</code></td>
+            </tr>
+            <tr>
+                <td><code>POST device/approve-signed-in</code></td>
+                <td><code>ApproveDeviceSignedIn</code></td>
+                <td>Access token</td>
+                <td><code>UserCode</code></td>
+                <td><code>deviceAuthorization</code></td>
+            </tr>
+            <tr>
+                <td><code>POST device/deny</code></td>
+                <td><code>DenyDevice</code></td>
+                <td>Anyone</td>
+                <td><code>UserCode</code></td>
+                <td><code>deviceAuthorization</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""deviceAuthorizationStarted"",
+  ""DeviceCode"": ""(the screen's secret)"",
+  ""UserCode"": ""PLFJ-TLQL"",
+  ""VerificationUri"": ""https://shop.example.com/device"",
+  ""VerificationUriComplete"": ""https://shop.example.com/device?code=PLFJ-TLQL"",
+  ""ExpiresIn"": 600,
+  ""Interval"": 5
+}")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""deviceAuthorization"",
+  ""UserCode"": ""PLFJ-TLQL"",
+  ""ClientDisplayName"": ""Lobby screen"",
+  ""AccountName"": null,
+  ""State"": 1,
+  ""CreatedAt"": ""2026-12-26T15:33:06+00:00"",
+  ""ExpiresAt"": ""2026-12-26T15:43:06+00:00""
+}")" />
+    <p>
+        <code>State</code> is 1 waiting, 2 approved, 3 denied, 4 used, 5 expired. <code>AccountName</code> is only in
+        the answer to the person who approves. <a href="/authentication/device-sign-in">Sign in a screen</a> explains
+        the steps and <code>Error</code>.
+    </p>
+</DocSection>

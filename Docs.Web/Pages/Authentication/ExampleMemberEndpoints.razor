@@ -1,8 +1,8 @@
-@page "/guides/identity-auth-customers"
+@page "/authentication/example-member-endpoints"
 
-<DocPageMeta Title="Build sign-in for a customer app"
-             Section="Guides"
-             Order="90"
+<DocPageMeta Title="Example: your own endpoints for a mobile app"
+             Section="Authentication"
+             Order="170"
              Status="DocPageStatus.Draft"
              Description="Build the sign-in of a customer mobile app with ShiftIdentity.Auth: phone number and SMS code, your existing member and login tables, a session per device, Google sign-in from the app, and moving an existing app without signing anyone out."
              Keywords="shiftidentity,auth,ShiftIdentity.Auth,customer,member,mobile app,phone,sms,otp,code,sign-in,login,session,device,push token,google,microsoft,legacy tokens,PhoneCodes,IPhoneCodeProvider,AuthSessions" />
@@ -20,7 +20,7 @@
         already has signed-in members without signing anyone out.
     </p>
     <p>
-        Read <a href="/guides/identity-auth">Sign-in building blocks</a> first: it explains the tokens and the keys
+        Read <a href="/authentication/building-blocks">Building blocks</a> first: it lists the classes, the tables and the settings
         this guide uses.
     </p>
 </DocSection>
@@ -295,7 +295,7 @@ builder.Services.AddAuthorization();")" />
 });")" />
     <p>
         Signing out, listing the devices, signing one out and signing out the others work exactly as in the staff
-        guide: see <a href="/guides/identity-auth-staff">Build a sign-in service like ShiftIdentity</a>, steps 8 and 9,
+        guide: see <a href="/authentication/example-staff-endpoints">your own endpoints for staff</a>, steps 8 and 9,
         with <code>AuthSessions&lt;MemberLogin, Member&gt;</code>.
     </p>
 </DocSection>

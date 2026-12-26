@@ -1,0 +1,115 @@
+@page "/authentication/validate-tokens"
+
+<DocPageMeta Title="Check tokens in other services"
+             Section="Authentication"
+             Order="110"
+             Status="DocPageStatus.Draft"
+             Description="Accept the access tokens of your sign-in API, or of ShiftIdentity, in another API: with the public key, and without a database."
+             Keywords="authentication,validation,jwt,bearer,AddShiftAuthBearer,ShiftIdentity.Auth.Validation,public key,issuer,audience,NotBeforeTolerance,scheme,microservice" />
+
+<DocSection Title="Install and register">
+    <DocCodeBlock Language="bash" Code="@(@"dotnet add package ShiftSoftware.ShiftIdentity.Auth.Validation")" />
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddShiftAuthBearer(token =>
+    {
+        token.Issuer = ""https://shop.example.com"";
+        token.PublicKeysBase64.Add(builder.Configuration[""Auth:PublicKey""]!);
+    });
+
+builder.Services.AddAuthorization();
+
+// After builder.Build():
+app.UseAuthentication();
+app.UseAuthorization();")" />
+    <p>
+        <code>[Authorize]</code> and <code>RequireAuthorization()</code> now work as usual. The API that signs people in
+        needs none of this: it checks its own tokens already.
+    </p>
+</DocSection>
+
+<DocSection Title="The public key">
+    <p>
+        Make it from the private key of the API that signs people in. It is no secret.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"using var rsa = RSA.Create();
+
+rsa.ImportRSAPrivateKey(Convert.FromBase64String(privateKey), out _);
+
+Console.WriteLine(Convert.ToBase64String(rsa.ExportRSAPublicKey()));")" />
+</DocSection>
+
+<DocSection Title="Settings">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Issuer</code></td>
+                <td>required</td>
+                <td>The issuer every token must name: the sign-in API's <code>Sessions.Issuer</code>.</td>
+            </tr>
+            <tr>
+                <td><code>PublicKeysBase64</code></td>
+                <td>required</td>
+                <td>The keys whose tokens are accepted. List two while a key changes.</td>
+            </tr>
+            <tr>
+                <td><code>Audience</code></td>
+                <td>none</td>
+                <td>The audience a token must name. Without one, any is accepted.</td>
+            </tr>
+            <tr>
+                <td><code>NotBeforeTolerance</code></td>
+                <td>5 minutes</td>
+                <td>How far this server's clock may be behind the issuer's. Expiry has no tolerance.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A second parameter changes anything else of ASP.NET Core's bearer handler:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@".AddShiftAuthBearer(token => { ... }, bearer => bearer.MapInboundClaims = false)")" />
+    <p>
+        With <code>MapInboundClaims = false</code> the claims keep their names (<code>sub</code>, <code>sid</code>)
+        instead of ASP.NET Core's long ones.
+    </p>
+</DocSection>
+
+<DocSection Title="What is checked">
+    <ul>
+        <li>The signature, with one of your keys (RS256 only).</li>
+        <li>The issuer, and the audience when you set one.</li>
+        <li>The expiry, exactly.</li>
+    </ul>
+    <p>
+        What is <strong>not</strong> checked: whether the session is still live. A person who signed out can use an
+        access token until it runs out, at most 15 minutes. For something sensitive, ask the API that signs people in,
+        or shorten <code>AccessTokenLifetime</code> there.
+    </p>
+</DocSection>
+
+<DocSection Title="Two issuers">
+    <p>
+        An API for your staff and your customers accepts tokens of both. Give the second scheme a name:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddShiftAuthBearer(token =>
+    {
+        token.Issuer = ""https://staff.example.com"";
+        token.PublicKeysBase64.Add(builder.Configuration[""Staff:PublicKey""]!);
+    })
+    .AddShiftAuthBearer(""Customers"", token =>
+    {
+        token.Issuer = ""https://shop.example.com"";
+        token.PublicKeysBase64.Add(builder.Configuration[""Customers:PublicKey""]!);
+    });")" />
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapGet(""/orders/mine"", ...)
+    .RequireAuthorization(x => x.AddAuthenticationSchemes(""Customers"").RequireAuthenticatedUser());")" />
+    <DocCallout Type="DocCalloutType.Tip">
+        An API of the Shift Framework calls <code>AddShiftIdentity(issuer, publicKey)</code> for ShiftIdentity's tokens.
+        It checks them by the same rules, so do not add both for the same issuer.
+    </DocCallout>
+</DocSection>

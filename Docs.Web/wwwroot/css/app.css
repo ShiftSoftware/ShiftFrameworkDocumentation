@@ -175,3 +175,26 @@ code {
 .shift-dark .shift-hero-content {
     background-color: rgba(55,55,64,0.86) !important;
 }
+
+/* The text of a doc page: links that look like links, and room around sub-headings and lists. */
+.doc-section-body p a,
+.doc-section-body li a,
+.doc-section-body td a {
+    color: var(--mud-palette-primary);
+    text-decoration: underline;
+}
+
+.doc-section-body h3 {
+    margin: 1.75rem 0 .5rem;
+}
+
+.doc-section-body p,
+.doc-section-body ul,
+.doc-section-body ol {
+    margin: .5rem 0;
+}
+
+.doc-section-body ul,
+.doc-section-body ol {
+    padding-left: 1.5rem;
+}

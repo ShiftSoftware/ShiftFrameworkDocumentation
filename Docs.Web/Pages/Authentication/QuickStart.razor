@@ -1,0 +1,158 @@
+@page "/authentication/quick-start"
+
+<DocPageMeta Title="Quick start"
+             Section="Authentication"
+             Order="20"
+             Status="DocPageStatus.Draft"
+             Description="Add register, sign-in, refresh, sign-out and the signed-in account to an API in four steps, then try it."
+             Keywords="authentication,quick start,getting started,AddShiftAuthEndpoints,MapShiftAuthEndpoints,AuthAccount,AuthSession,register,login,migration,install" />
+
+<DocSection Title="1. Install">
+    <DocCodeBlock Language="bash" Code="@(@"dotnet add package ShiftSoftware.ShiftIdentity.Auth.AspNetCore")" />
+    <p>
+        You also need EF Core with a database: SQL Server here, and SQLite works too for development and tests.
+    </p>
+</DocSection>
+
+<DocSection Title="2. Write the account, the session and the DbContext">
+    <p>
+        The account brings the phone, the email and the password; add your own columns. A session is one signed-in
+        device.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class Customer : AuthAccount<Customer>
+{
+    public string? City { get; set; }
+}
+
+public class CustomerSession : AuthSession<CustomerSession>;
+
+public class ShopDb(DbContextOptions<ShopDb> options) : ShiftDbContext(options)
+{
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<CustomerSession> CustomerSessions => Set<CustomerSession>();
+}")" />
+    <p>
+        The context derives from <code>ShiftDbContext</code>, so the package puts its own tables into it by itself. When
+        you override <code>OnModelCreating</code>, call the base method first.
+    </p>
+</DocSection>
+
+<DocSection Title="3. Register and map">
+    <DocCodeBlock Language="csharp" Code="@(@"var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<ShopDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString(""SQLServer"")));
+
+// What every ShiftEntity API registers.
+builder.Services.AddControllers().AddShiftEntityWeb();
+builder.Services.AddTypeAuth();
+
+builder.Services.AddShiftAuthEndpoints<ShopDb, Customer, CustomerSession>(o =>
+{
+    var settings = builder.Configuration.GetSection(""Auth"");
+
+    o.Sessions.Issuer = settings[""Issuer""] ?? """";
+    o.Sessions.RefreshTokenKey = Convert.FromBase64String(settings[""RefreshTokenKey""] ?? """");
+    o.SigningKeys.PrivateKeyBase64 = settings[""PrivateKey""] ?? """";
+
+    // For a first try only: see below.
+    o.Password.VerifiedOnly = false;
+});
+
+var app = builder.Build();
+
+app.MapShiftAuthEndpoints<Customer, CustomerSession>();
+
+app.Run();")" />
+    <DocCallout Type="DocCalloutType.Warning">
+        <code>VerifiedOnly</code> is on by default: an email or a phone signs in only after the person has proven it
+        with a code. Without a service that sends codes nobody could, so this first try turns it off. In a real app
+        leave it on and <a href="#send-codes">send codes</a>.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="4. Make the keys and the tables">
+    <p>
+        Run this once, in any console project, and keep what it prints out of your repository:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"using var rsa = RSA.Create(2048);
+
+Console.WriteLine(""PrivateKey:      "" + Convert.ToBase64String(rsa.ExportRSAPrivateKey()));
+Console.WriteLine(""RefreshTokenKey: "" + Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));")" />
+    <DocCodeBlock Language="bash" Code="@(@"dotnet user-secrets init
+dotnet user-secrets set ""Auth:Issuer"" ""https://localhost:5001""
+dotnet user-secrets set ""Auth:PrivateKey"" ""(the private key)""
+dotnet user-secrets set ""Auth:RefreshTokenKey"" ""(the refresh token key)""
+
+dotnet ef migrations add Auth
+dotnet ef database update")" />
+    <p>
+        The keys are needed only when the API runs, so <code>dotnet ef</code> works without them.
+    </p>
+</DocSection>
+
+<DocSection Title="Try it">
+    <p>
+        Register. The password has at least 15 characters.
+    </p>
+    <DocCodeBlock Language="bash" Code="@(@"curl -X POST https://localhost:5001/api/auth/register \
+  -H ""Content-Type: application/json"" \
+  -d '{ ""Email"": ""alice@example.com"", ""Password"": ""a long walk by the river"" }'")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""registered"",
+  ""Account"": { ""ID"": ""1"", ""Phone"": null, ""Email"": ""alice@example.com"" },
+  ""Session"": {
+    ""Token"": ""(the access token)"",
+    ""TokenLifeTimeInSeconds"": 900,
+    ""RefreshToken"": ""(the refresh token)"",
+    ""RefreshTokenLifeTimeInSeconds"": 1209600,
+    ""Flow"": 0,
+    ""UserData"": {
+      ""ID"": ""1"",
+      ""Username"": ""alice@example.com"",
+      ""FullName"": """",
+      ""Emails"": [ { ""Email"": ""alice@example.com"", ""IsVerified"": false } ],
+      ""Phones"": null
+    }
+  }
+}")" />
+    <p>
+        Ask who is signed in:
+    </p>
+    <DocCodeBlock Language="bash" Code="@(@"curl https://localhost:5001/api/auth/me -H ""Authorization: Bearer (the access token)""")" />
+    <DocCodeBlock Language="json" Code="@(@"{ ""kind"": ""account"", ""Account"": { ""ID"": ""1"", ""Phone"": null, ""Email"": ""alice@example.com"" } }")" />
+    <p>
+        Your own endpoints accept the same token. The package's scheme is the default one of an API that has no other:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.MapGet(""/orders"", (ClaimsPrincipal user) => $""The orders of customer {user.AccountID()}."").RequireAuthorization();")" />
+</DocSection>
+
+<DocSection Title="Send codes">
+    <p>
+        Write a class that delivers a code, and name it in the options. The package makes the codes, checks them and
+        limits them.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"public class EmailCodes(IEmailSender email) : IEmailCodeProvider
+{
+    // False: the package makes the code and checks it. This class only delivers.
+    public bool ChecksCodes => false;
+
+    public Task<bool> SendAsync(EmailCodeMessage message, CancellationToken cancellationToken) =>
+        email.SendAsync(message.Email, ""Your code"", $""Your code is {message.Code}."", cancellationToken);
+}")" />
+    <DocCodeBlock Language="csharp" Code="@(@"o.Codes.UseEmail<EmailCodes>();")" />
+    <p>
+        Now remove <code>VerifiedOnly = false</code>. The app asks for a code with <code>codes/send</code> and sends it
+        with <code>register</code>. It also gets sign-in with a code and forgotten passwords, which need nothing more.
+        <code>IEmailSender</code> stands for your own service.
+    </p>
+</DocSection>
+
+<DocSection Title="What next">
+    <ul>
+        <li><a href="/authentication/endpoints">Endpoints</a>: everything the API now answers.</li>
+        <li><a href="/authentication/settings">Settings</a>: authenticators, Google, screens, limits and lifetimes.</li>
+        <li><a href="/authentication/customize">Customize</a>: return <code>City</code> from <code>me</code>, and let a
+        customer change it.</li>
+    </ul>
+</DocSection>

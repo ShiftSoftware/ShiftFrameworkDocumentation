@@ -1,0 +1,317 @@
+@page "/authentication/example-shiftidentity"
+
+<DocPageMeta Title="Example: ShiftIdentity"
+             Section="Authentication"
+             Order="140"
+             Status="DocPageStatus.Draft"
+             Description="How ShiftIdentity, the framework's identity server for staff, runs on the same packages: its endpoints, what is its own, its requests and answers, and its settings."
+             Keywords="authentication,ShiftIdentity,example,api/identity/v2,AddShiftIdentityDashboard,Authority,AuthEndpointSet,MapAuthEndpointSet,staff,users,dashboard,settings,TokenSettings,FactorProtection" />
+
+<DocSection Title="What it is">
+    <p>
+        ShiftIdentity is the identity server of the framework, for the <strong>staff</strong> of an organization: users,
+        companies, access trees and a dashboard to manage them. It was there before these packages. Its sign-in now runs
+        on them, and nothing changed for the apps that use it.
+    </p>
+    <p>
+        It is the largest example of what the packages can carry: its own user table, its own rules, and its own way to
+        keep a step between two requests.
+    </p>
+</DocSection>
+
+<DocSection Title="What it shares and what is its own">
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>From the packages</th><th>ShiftIdentity's own</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>The endpoint classes of every route below</td>
+                <td>The user table, companies, access trees and the dashboard</td>
+            </tr>
+            <tr>
+                <td>The logic of each step (the flows)</td>
+                <td>The rules of an organization: required MFA, trusted Microsoft tenants, a verified email</td>
+            </tr>
+            <tr>
+                <td>Sessions, tokens, passwords, authenticators, limits</td>
+                <td>An audit row for every security event</td>
+            </tr>
+            <tr>
+                <td>The way to Google and Microsoft and back</td>
+                <td>Administrators who manage other people's passwords, devices and MFA</td>
+            </tr>
+            <tr>
+                <td>Screens signed in with a code</td>
+                <td>Password reset by a link in an email</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        ShiftIdentity makes no accounts at a sign-in: an administrator does. So it has no <code>register</code>, no
+        <code>me</code> and no SMS codes.
+    </p>
+</DocSection>
+
+<DocSection Title="How it is built">
+    <p>
+        It does not call <code>AddShiftAuthEndpoints</code>, because it has its own users, tables and transactions. It
+        lists the package's endpoint classes in a set, closed over its own user and session, and maps that set:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"private static readonly AuthEndpointSet Set = new AuthEndpointSet()
+    .Add<SignInEndpoint<User, UserSession, PasswordLoginRequest>>(AuthEndpoints.SignIn, AuthEndpointGroups.Account, ""POST"", ""login"")
+    .Add<MfaSignInEndpoint<User, UserSession>>(AuthEndpoints.SignInMfa, AuthEndpointGroups.Account, ""POST"", ""login/mfa"")
+    .Add<RefreshEndpoint<User, UserSession>>(AuthEndpoints.Refresh, AuthEndpointGroups.Account, ""POST"", ""refresh"")
+    // ... and the rest of the table below.
+
+group.MapAuthEndpointSet(Set, options => ...);")" />
+    <p>
+        Under the endpoints, each shared flow has a small class of ShiftIdentity's that derives from it and adds what is
+        its own: its transaction, its checks and its audit rows.
+    </p>
+    <DocCodeBlock Language="text" Code="@(@"SignInEndpoint            the package: the request, the order of the steps, the answer
+  AuthPasswordLoginFlow   the package: the checks of a password sign-in
+    IdentityPasswordLoginFlow    ShiftIdentity: its user, its lock, its rules, its audit")" />
+    <DocCallout Type="DocCalloutType.Note">
+        The part that connects the package's endpoint classes to another host's users is internal to ShiftIdentity and
+        the package. For your own app, use <code>AddShiftAuthEndpoints</code>: it does the same for your account class.
+    </DocCallout>
+</DocSection>
+
+<DocSection Title="Its endpoints">
+    <p>
+        Under <code>api/identity/v2</code>:
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Address</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>POST login</code>, <code>POST login/mfa</code></td>
+                <td>Sign in</td>
+            </tr>
+            <tr>
+                <td><code>POST refresh</code>, <code>POST logout</code></td>
+                <td>Renew, sign out</td>
+            </tr>
+            <tr>
+                <td><code>POST operations/cancel</code></td>
+                <td>Give up a step</td>
+            </tr>
+            <tr>
+                <td><code>POST password-change</code>, <code>/password</code>, <code>/mfa</code>,
+                <code>/complete</code></td>
+                <td>Change the password</td>
+            </tr>
+            <tr>
+                <td><code>GET mfa</code>, <code>POST mfa/start</code>, <code>/password</code>, <code>/existing</code>,
+                <code>/confirm</code>, <code>/turn-off</code></td>
+                <td>The authenticator</td>
+            </tr>
+            <tr>
+                <td><code>GET sessions</code>, <code>POST sessions/sign-out</code>, <code>/sign-out-others</code></td>
+                <td>The devices, while refresh tokens rotate</td>
+            </tr>
+            <tr>
+                <td><code>POST device/authorize</code>, <code>/token</code>, <code>/approve</code>, <code>/deny</code>,
+                <code>GET device/{userCode}</code></td>
+                <td>Screens</td>
+            </tr>
+            <tr>
+                <td><code>POST providers/{provider}/start</code>, <code>GET .../callback</code>, <code>POST
+                .../complete</code></td>
+                <td>Google and Microsoft</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        These take the requests on the <a href="/authentication/endpoints">Endpoints</a> page and give those answers. A
+        test in the ShiftIdentity repository runs the same requests on both servers and compares every status code,
+        header and field. Routes that only ShiftIdentity has, such as <code>password-reset/request</code> and
+        <code>admin/password</code>, are its own code.
+    </p>
+    <h3>Sign in</h3>
+    <DocCodeBlock Language="bash" Code="@(@"curl -X POST https://identity.example.com/api/identity/v2/login \
+  -H ""Content-Type: application/json"" \
+  -d '{ ""Username"": ""aland"", ""Password"": ""a long walk by the river"", ""CodeChallenge"": ""dkH8Kb2aChoug6Ni6foXODdCTlbZQ0BSxbFOZgz049c"" }'")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""session"",
+  ""Session"": {
+    ""Token"": ""(the access token)"",
+    ""TokenLifeTimeInSeconds"": 900,
+    ""RefreshToken"": ""(the refresh token)"",
+    ""RefreshTokenLifeTimeInSeconds"": 2592000,
+    ""Flow"": 0,
+    ""UserData"": {
+      ""ID"": ""1"",
+      ""Username"": ""aland"",
+      ""FullName"": ""Aland Karim"",
+      ""Emails"": [ { ""Email"": ""aland@example.com"", ""IsVerified"": false } ],
+      ""Phones"": null,
+      ""UserSignature"": null,
+      ""CompanyType"": 0
+    }
+  }
+}")" />
+    <h3>A refusal</h3>
+    <DocCodeBlock Language="json" Code="@(@"{ ""kind"": ""refused"", ""Code"": 1, ""PasswordFailure"": null }")" />
+    <h3>What differs from your own API</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th></th><th>ShiftIdentity</th><th>The ready-made endpoints</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>UserData</code></td>
+                <td>Also <code>UserSignature</code> and <code>CompanyType</code></td>
+                <td>Your own fields, with <code>UserData</code> in the options</td>
+            </tr>
+            <tr>
+                <td><code>IsVerified</code> of an email</td>
+                <td>Always false: do not read it</td>
+                <td>Whether the account proved it</td>
+            </tr>
+            <tr>
+                <td>A refusal</td>
+                <td><code>Code</code></td>
+                <td><code>Code</code>, and also <code>Reason</code> and <code>Message</code></td>
+            </tr>
+            <tr>
+                <td>The access token</td>
+                <td>Also carries what ShiftIdentity's apps read: companies, access trees</td>
+                <td>Your own claims, with <code>Sessions.Claims</code></td>
+            </tr>
+            <tr>
+                <td>The handle of a step</td>
+                <td>Stored in the database, and works once</td>
+                <td>Encrypted, and works until its time is over</td>
+            </tr>
+            <tr>
+                <td>Google and Microsoft</td>
+                <td>Only for users who exist, matched by the verified email</td>
+                <td>Can make a new account</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A client that reads <code>kind</code> and <code>Code</code>, and ignores fields it does not know, works with
+        both.
+    </p>
+</DocSection>
+
+<DocSection Title="Basic configuration">
+    <p>
+        In the API that hosts ShiftIdentity. A project from the template with internal identity has this already.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"mvcBuilder.AddShiftIdentity(
+    builder.Configuration[""Settings:TokenSettings:Issuer""]!,
+    builder.Configuration[""Settings:TokenSettings:PublicKey""]!);
+
+mvcBuilder.AddShiftIdentityDashboard<DB>(new ShiftIdentityConfiguration
+{
+    ShiftIdentityHostingType = ShiftIdentityHostingTypes.Internal,
+    Token = new TokenSettingsModel
+    {
+        Issuer = builder.Configuration[""Settings:TokenSettings:Issuer""]!,
+        RSAPrivateKeyBase64 = builder.Configuration[""Settings:TokenSettings:PrivateKey""]!,
+        ExpireSeconds = 900,
+    },
+    Authority = builder.Configuration.GetSection(""Settings:Authority"").Get<AuthoritySettingsModel>() ?? new(),
+    FactorProtection = builder.Configuration.GetSection(""Settings:FactorProtection"").Get<FactorProtectionSettings>() ?? new(),
+    FrontEndUrl = builder.Configuration[""Settings:FrontEndUrl""],
+    // ... the rest as the template has it.
+});
+
+app.MapShiftIdentityDashboard();")" />
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""Settings"": {
+    ""TokenSettings"": { ""Issuer"": ""https://identity.example.com"", ""PublicKey"": """", ""PrivateKey"": """" },
+    ""Authority"": {
+      ""Enabled"": true,
+      ""ClientId"": ""my-app"",
+      ""OperationKey"": """",
+      ""RotateRefreshTokens"": true
+    },
+    ""FactorProtection"": {
+      ""ActiveKeyId"": ""2026-12"",
+      ""Keys"": { ""2026-12"": """" }
+    },
+    ""FrontEndUrl"": ""https://app.example.com/""
+  }
+}")" />
+    <p>
+        The empty values are secrets: set them in your host's configuration.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>ShiftIdentity's setting</th><th>Default</th><th>The same in the ready-made endpoints</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>Token.Issuer</code>, <code>Token.RSAPrivateKeyBase64</code></td>
+                <td>required</td>
+                <td><code>Sessions.Issuer</code>, <code>SigningKeys.PrivateKeyBase64</code></td>
+            </tr>
+            <tr>
+                <td><code>Token.AcceptedRSAPublicKeysBase64</code></td>
+                <td>empty</td>
+                <td><code>SigningKeys.AcceptedPublicKeysBase64</code></td>
+            </tr>
+            <tr>
+                <td><code>Authority.RefreshKey</code></td>
+                <td><code>RefreshToken.Key</code></td>
+                <td><code>Sessions.RefreshTokenKey</code></td>
+            </tr>
+            <tr>
+                <td><code>Authority.OperationKey</code></td>
+                <td>required</td>
+                <td>Made from the refresh token key</td>
+            </tr>
+            <tr>
+                <td><code>Authority.AccessLifetimeSeconds</code></td>
+                <td><code>Token.ExpireSeconds</code>, at most 900</td>
+                <td><code>Sessions.AccessTokenLifetime</code></td>
+            </tr>
+            <tr>
+                <td><code>Authority.RefreshLifetimeSeconds</code></td>
+                <td><code>RefreshToken.ExpireSeconds</code></td>
+                <td><code>Sessions.RefreshTokenLifetime</code></td>
+            </tr>
+            <tr>
+                <td><code>Authority.RotateRefreshTokens</code></td>
+                <td><strong>false</strong></td>
+                <td><code>Sessions.RotateRefreshTokens</code>, true</td>
+            </tr>
+            <tr>
+                <td><code>Authority.RefreshReuseGraceSeconds</code></td>
+                <td>10</td>
+                <td><code>Sessions.ReuseGraceWindow</code></td>
+            </tr>
+            <tr>
+                <td><code>Security.LoginAttemptsForLockDown</code>, <code>Security.LockDownInMinutes</code></td>
+                <td>10, 15</td>
+                <td><code>Password.Budget</code></td>
+            </tr>
+            <tr>
+                <td><code>MfaSettings</code>, <code>FactorProtection</code></td>
+                <td>off; keys required</td>
+                <td><code>Mfa</code></td>
+            </tr>
+            <tr>
+                <td><code>Authority.Google</code>, <code>Authority.Microsoft</code></td>
+                <td>off</td>
+                <td><code>Providers.Google</code>, <code>Providers.Microsoft</code></td>
+            </tr>
+            <tr>
+                <td><code>Authority.DeviceClients</code></td>
+                <td>empty: off</td>
+                <td><code>DeviceSignIn.Clients</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        An API that only accepts ShiftIdentity's tokens calls <code>AddShiftIdentity(issuer, publicKey)</code> and
+        nothing else.
+    </p>
+</DocSection>

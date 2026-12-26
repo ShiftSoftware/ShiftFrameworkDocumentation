@@ -1,0 +1,160 @@
+@page "/authentication/client-app"
+
+<DocPageMeta Title="The client app"
+             Section="Authentication"
+             Order="120"
+             Status="DocPageStatus.Draft"
+             Description="What a web, mobile or desktop app does to sign in: the verifier, the steps, keeping the tokens and renewing them."
+             Keywords="authentication,client,app,frontend,mobile,blazor,javascript,Login JS,verifier,code challenge,refresh,tokens,storage,two tabs" />
+
+<DocSection Title="Any language works">
+    <p>
+        An app knows the API only by its addresses and its JSON. The code here is from the sample's Blazor app,
+        <code>samples/ShiftIdentity.Auth.Sample.Web</code>, which has a page for every endpoint.
+    </p>
+</DocSection>
+
+<DocSection Title="Sign in">
+    <p>
+        Make a verifier for each sign-in, and keep it until the last step:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"private static string NewVerifier() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+
+private static string ChallengeOf(string verifier) => Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));")" />
+    <p>
+        In JavaScript:
+    </p>
+    <DocCodeBlock Language="javascript" Code="@(@"const base64Url = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
+const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+const challenge = base64Url(new Uint8Array(hash));")" />
+    <p>
+        Then send it, and read <code>kind</code>:
+    </p>
+    <DocCodeBlock Language="javascript" Code="@(@"const response = await fetch('/api/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ Username: name, Password: password, CodeChallenge: challenge })
+});
+
+const answer = await response.json();
+
+switch (answer.kind) {
+  case 'session':   keep(answer.Session); break;
+  case 'challenge': ask(answer.Challenge, verifier); break;
+  case 'refused':   show(answer.Message.Title); break;
+}")" />
+</DocSection>
+
+<DocSection Title="The next step">
+    <p>
+        Show what <code>Step</code> asks for, and send it with the handle and the same verifier:
+    </p>
+    <DocCodeBlock Language="javascript" Code="@(@"await fetch('/api/auth/login/mfa', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Authorization': `Operation ${step.Handle}` },
+  body: JSON.stringify({ Code: code, CodeVerifier: verifier })
+});")" />
+    <p>
+        A wrong code can be tried again with the same handle. On 401, or with the reason <code>StepExpired</code>,
+        <code>StepUnknown</code> or <code>StepOutdated</code>, start again from the first request.
+    </p>
+</DocSection>
+
+<DocSection Title="Keep the tokens and renew them">
+    <p>
+        Six rules, and the sample's code that follows them:
+    </p>
+    <ul>
+        <li>Renew shortly <strong>before</strong> the access token runs out. Count from
+        <code>TokenLifeTimeInSeconds</code>, not from a date in the token: the device's clock may be wrong.</li>
+        <li>Renew once more when a call is refused with <code>SessionUnknown</code>, <code>SessionEnded</code> or
+        <code>SessionOutdated</code>, and send the call again.</li>
+        <li>Keep <strong>both</strong> new tokens of a refresh. The old refresh token is used up.</li>
+        <li>Never send the same refresh token twice at once. Two tabs, or two calls, must wait for each other: renew
+        under a lock, and read the stored tokens again inside it.</li>
+        <li>Only those three reasons from <code>refresh</code> mean signed out. A 503 or a lost connection does not: the
+        same token works later.</li>
+        <li>Send a <code>DeviceID</code> that the app makes once and keeps, so the device is in the list once.</li>
+    </ul>
+    <DocCodeBlock Language="csharp" Code="@(@"// A call with the access token. The API can refuse one before its time, because the session has ended: a refresh then
+// either gets a new one or finds out that there is no session any more.
+private async Task<Answer<T>> SignedInAsync<T>(HttpMethod method, string route, object? body = null)
+    where T : class
+{
+    var tokens = await TokensAsync();
+
+    if (tokens.Body is not { } current)
+        return tokens.Refused<T>();
+
+    var answer = await SendAsync<T>(method, route, body, Bearer(current));
+
+    if (!answer.SaysSignInAgain)
+        return answer;
+
+    tokens = await TokensAsync(refused: current.AccessToken);
+
+    return tokens.Body is { } renewed
+        ? await SendAsync<T>(method, route, body, Bearer(renewed))
+        : tokens.Refused<T>();
+}
+
+private async Task<Answer<StoredTokens>> TokensAsync(string? refused = null)
+{
+    if (await storage.ReadAsync() is { } tokens && IsGood(tokens, refused))
+        return Answer<StoredTokens>.Good(HttpStatusCode.OK, tokens);
+
+    return await storage.LockedAsync(() => CurrentTokensAsync(refused));
+}
+
+// The stored tokens, renewed when they have run out. The caller has the lock: another tab may have renewed them while
+// this one waited for it, so they are read again here.
+private async Task<Answer<StoredTokens>> CurrentTokensAsync(string? refused = null)
+{
+    if (await storage.ReadAsync() is not { } tokens)
+    {
+        // Signed out in another tab.
+        state.Changed();
+
+        return Answer<StoredTokens>.SignedOut();
+    }
+
+    if (IsGood(tokens, refused))
+        return Answer<StoredTokens>.Good(HttpStatusCode.OK, tokens);
+
+    var answer = await OrSignInAgainAsync(await PostAsync<Progress>(""token/refresh"", new { tokens.RefreshToken }));
+
+    if (answer.Body?.Tokens is { } renewed)
+    {
+        tokens = StoredTokens.Of(renewed);
+
+        await storage.WriteAsync(tokens);
+
+        return Answer<StoredTokens>.Good(HttpStatusCode.OK, tokens);
+    }
+
+    // Only this says the session is over. When the API is busy or cannot be reached, the same token works later.
+    if (answer.SaysSignInAgain)
+        await EndAsync();
+
+    return answer.Refused<StoredTokens>();
+}")" />
+</DocSection>
+
+<DocSection Title="Where to keep them">
+    <p>
+        In a browser, any script on your page can read local storage, so do not run scripts you do not trust. On a
+        phone, use the system's secure storage.
+    </p>
+</DocSection>
+
+<DocSection Title="Ready-made clients">
+    <p>
+        ShiftIdentity and the ready-made endpoints take the same requests and give the same answers, so a client written
+        for one works with the other. Login JS, the JavaScript client of ShiftIdentity, is one. It has the addresses of
+        ShiftIdentity built in, so give your endpoints the same prefix, <code>o.Prefix = "api/identity/v2"</code>, and
+        their default routes. It covers what the two share. Registering, codes and your own fields are only in your API,
+        so your app calls those itself.
+    </p>
+</DocSection>

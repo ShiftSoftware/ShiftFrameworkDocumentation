@@ -1,0 +1,94 @@
+@page "/authentication/going-live"
+
+<DocPageMeta Title="Going live"
+             Section="Authentication"
+             Order="130"
+             Status="DocPageStatus.Draft"
+             Description="Keys and secrets, changing a key without signing anybody out, proxies, migrations, SQLite and the clean-up job."
+             Keywords="authentication,production,deploy,keys,secrets,rotate,signing key,proxy,forwarded headers,X-Forwarded-For,clean-up,DeleteExpiredAsync,DeleteOlderThanAsync,migrations,SQLite,checklist" />
+
+<DocSection Title="Checklist">
+    <ul>
+        <li>The keys are in your host's configuration, and different in each environment. They are empty in
+        <code>appsettings.json</code>.</li>
+        <li><code>VerifiedOnly</code> is on, and a real sender delivers the codes. The one that writes codes to the log
+        is for development only.</li>
+        <li>Every server of the API has the same keys.</li>
+        <li>HTTPS everywhere. Forwarded headers are set when there is a proxy.</li>
+        <li>The migrations ran.</li>
+        <li>The clean-up job runs once a day.</li>
+        <li><code>RefreshTokenKey</code> and the <code>Mfa.Keys</code> are backed up. Without the first, everybody signs
+        in again. Without the second, people with an authenticator cannot.</li>
+    </ul>
+</DocSection>
+
+<DocSection Title="Change the signing key">
+    <p>
+        Nobody is signed out when you do it in this order:
+    </p>
+    <ol>
+        <li>Make a new key pair. Add the new <strong>public</strong> key to every API that checks tokens, beside the old
+        one, and to <code>AcceptedPublicKeysBase64</code> of the sign-in API.</li>
+        <li>Make the new private key the signing key, and list the old public key as accepted.</li>
+        <li>After the last token signed with the old key has run out (15 minutes by default), remove the old key
+        everywhere.</li>
+    </ol>
+    <DocCodeBlock Language="csharp" Code="@(@"o.SigningKeys.PrivateKeyBase64 = settings[""PrivateKey""] ?? """";
+o.SigningKeys.AcceptedPublicKeysBase64.Add(settings[""PreviousPublicKey""] ?? """");")" />
+    <p>
+        Each token names the key that signed it, so a service always knows which one to use.
+    </p>
+</DocSection>
+
+<DocSection Title="Behind a proxy">
+    <p>
+        Behind a proxy or a load balancer, every request comes from the proxy's address. The limits for one address
+        would then count everybody together, and a callback address would be wrong. Use ASP.NET Core's forwarded
+        headers, and name your proxy so nobody else can set them:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownProxies.Add(IPAddress.Parse(""10.0.0.4""));
+});
+
+// First, before anything that reads the address:
+app.UseForwardedHeaders();")" />
+</DocSection>
+
+<DocSection Title="Clean up">
+    <p>
+        Used and expired rows stay until you delete them. Run this once a day, for example from a timer function:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"var dayAgo = DateTimeOffset.UtcNow.AddDays(-1);
+
+// Codes by phone and by email.
+await PhoneCodes.DeleteExpiredAsync(db, dayAgo, ct);
+
+// The counts of attempts.
+await new AuthThrottle(db).DeleteOlderThanAsync(dayAgo, ct);
+
+// Only when device sign-in is on.
+await AuthDeviceSignIns.DeleteExpiredAsync(db, dayAgo, ct);")" />
+    <p>
+        Each call deletes up to 100 rows and answers how many: repeat it until it answers fewer. Sessions that ended
+        stay too, for a list of recent sign-outs. Set <code>Sessions.DeleteEndedSessions</code> to delete them as they
+        end.
+    </p>
+</DocSection>
+
+<DocSection Title="Migrations">
+    <p>
+        Add a migration when you first add the package, and when you turn on Google or Microsoft, or device sign-in. An
+        update of the package that changes a table says so in its release notes.
+    </p>
+</DocSection>
+
+<DocSection Title="SQLite">
+    <p>
+        For development and tests, SQLite works in a file or in memory. The ready-made endpoints see which database you
+        use. With the <a href="/authentication/building-blocks#the-tables">building blocks</a>, set <code>ForSqlServer =
+        false</code> on each table. SQL Server migrations do not run on SQLite, so create the tables with
+        <code>EnsureCreated</code>.
+    </p>
+</DocSection>

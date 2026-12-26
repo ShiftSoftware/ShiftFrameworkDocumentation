@@ -1,0 +1,473 @@
+@page "/authentication/answers"
+
+<DocPageMeta Title="Answers and refusals"
+             Section="Authentication"
+             Order="50"
+             Status="DocPageStatus.Draft"
+             Description="What the endpoints answer: the kinds, the session, the next step, every refusal with its code and reason, and answers in the person's language."
+             Keywords="authentication,answers,refusals,errors,kind,session,challenge,refused,Code,Reason,AuthResultCode,AuthFailureCode,status codes,400,401,403,409,503,localization,languages,Accept-Language,LocalizationResource,ShiftAuthLocalizer" />
+
+<DocSection Title="Kinds">
+    <p>
+        Every answer says what it is in <code>kind</code>. Read that first.
+    </p>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Kind</th><th>What it is</th><th>Beside it</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>session</code></td>
+                <td>Signed in</td>
+                <td><code>Session</code></td>
+            </tr>
+            <tr>
+                <td><code>challenge</code></td>
+                <td>One more step is needed. Not an error, and no tokens yet.</td>
+                <td><code>Challenge</code></td>
+            </tr>
+            <tr>
+                <td><code>registered</code></td>
+                <td>A new account</td>
+                <td><code>Account</code>, <code>Session</code></td>
+            </tr>
+            <tr>
+                <td><code>account</code></td>
+                <td>The signed-in account</td>
+                <td><code>Account</code></td>
+            </tr>
+            <tr>
+                <td><code>passwordChanged</code></td>
+                <td>A new password is saved</td>
+                <td><code>Continuation</code>: a <code>session</code></td>
+            </tr>
+            <tr>
+                <td><code>mfaChanged</code></td>
+                <td>The authenticator was added, replaced or turned off</td>
+                <td><code>Continuation</code>, <code>PasswordAlsoChanged</code></td>
+            </tr>
+            <tr>
+                <td><code>deliveryRequested</code></td>
+                <td>A code was asked for (202)</td>
+                <td><code>ResendAfter</code>, <code>ExpiresAt</code></td>
+            </tr>
+            <tr>
+                <td><code>returnToLogin</code></td>
+                <td>Done: sign in now</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>cancelled</code></td>
+                <td>The step was given up</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>signedInDevices</code></td>
+                <td>The devices</td>
+                <td><code>Devices</code></td>
+            </tr>
+            <tr>
+                <td><code>devicesSignedOut</code></td>
+                <td>Devices were signed out</td>
+                <td><code>Count</code></td>
+            </tr>
+            <tr>
+                <td><code>authenticatorStatus</code></td>
+                <td>Whether there is an authenticator</td>
+                <td><code>Enrolled</code></td>
+            </tr>
+            <tr>
+                <td><code>providerRedirect</code></td>
+                <td>Where the browser goes</td>
+                <td><code>Url</code></td>
+            </tr>
+            <tr>
+                <td><code>deviceAuthorizationStarted</code>, <code>deviceAuthorization</code></td>
+                <td>A screen's codes, and where its code stands</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>refused</code></td>
+                <td>Not done</td>
+                <td><code>Code</code>, <code>Reason</code>, <code>Message</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</DocSection>
+
+<DocSection Title="Session">
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""session"",
+  ""Session"": {
+    ""Token"": ""(the access token)"",
+    ""TokenLifeTimeInSeconds"": 900,
+    ""RefreshToken"": ""(the refresh token)"",
+    ""RefreshTokenLifeTimeInSeconds"": 1209600,
+    ""Flow"": 0,
+    ""UserData"": {
+      ""ID"": ""1"",
+      ""Username"": ""alice@example.com"",
+      ""FullName"": """",
+      ""Emails"": [ { ""Email"": ""alice@example.com"", ""IsVerified"": true } ],
+      ""Phones"": null
+    }
+  }
+}")" />
+    <ul>
+        <li>The lifetimes count from this answer. <code>RefreshTokenLifeTimeInSeconds</code> is null when nothing ends
+        the session.</li>
+        <li><code>UserData</code> is for a screen to show. Set the person's name, and fields of your own, with <a
+        href="/authentication/settings#general"><code>UserData</code></a> in the options.</li>
+        <li><code>Flow</code> is always 0.</li>
+    </ul>
+</DocSection>
+
+<DocSection Title="Challenge">
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""challenge"",
+  ""Challenge"": {
+    ""Step"": 0,
+    ""Handle"": ""(the handle)"",
+    ""ExpiresAt"": ""2026-12-26T15:35:06+00:00"",
+    ""Purpose"": 1,
+    ""NewAuthenticator"": null,
+    ""Provider"": null
+  }
+}")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th><code>Step</code></th><th>What the person gives next</th><th>Send it to</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>0</td>
+                <td>A code of their authenticator</td>
+                <td><code>login/mfa</code>, <code>password-change/mfa</code> or <code>mfa/existing</code>, by
+                <code>Purpose</code></td>
+            </tr>
+            <tr>
+                <td>1</td>
+                <td>A new password</td>
+                <td><code>password-change/complete</code></td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td>The first code of the new authenticator</td>
+                <td><code>mfa/confirm</code></td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td>Their current password</td>
+                <td><code>password-change/password</code> or <code>mfa/password</code>, by <code>Purpose</code></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th><code>Purpose</code></th><th>What the steps are for</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td>A sign-in</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td>A first authenticator</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td>A new password: one they asked for, or one they owe at a sign-in</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td>Another authenticator in the place of the old one</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        <code>Handle</code> is null when the step can only be taken by signing in again.
+    </p>
+</DocSection>
+
+<DocSection Title="Refused">
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""refused"",
+  ""Code"": 1,
+  ""PasswordFailure"": null,
+  ""Reason"": ""InvalidCredentials"",
+  ""Message"": {
+    ""Title"": ""The sign-in name or the password is wrong."",
+    ""Body"": null,
+    ""For"": null,
+    ""SubMessages"": null
+  }
+}")" />
+    <ul>
+        <li><code>Code</code> says what kind of refusal it is: decide with it what the app does.</li>
+        <li><code>Reason</code> says exactly which one. The names never change.</li>
+        <li><code>Message</code> is for the person, in their language. <strong>Never test it in code.</strong></li>
+    </ul>
+    <p>
+        When it is about a field, the field and its text are below <code>Message</code>, as in every ShiftEntity API:
+    </p>
+    <DocCodeBlock Language="json" Code="@(@"{
+  ""kind"": ""refused"",
+  ""Code"": 9,
+  ""PasswordFailure"": 0,
+  ""Reason"": ""PasswordTooShort"",
+  ""Message"": {
+    ""Title"": ""The password is too short."",
+    ""SubMessages"": [
+      {
+        ""Title"": ""Password"",
+        ""For"": ""Password"",
+        ""SubMessages"": [ { ""Title"": ""The password is too short."" } ]
+      }
+    ]
+  }
+}")" />
+    <h3>Status codes</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Status</th><th>When</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>200, 202</td>
+                <td>Done, or one more step. 202 for a code that was asked for.</td>
+            </tr>
+            <tr>
+                <td>302</td>
+                <td>The browser's way back from Google or Microsoft.</td>
+            </tr>
+            <tr>
+                <td>400</td>
+                <td>Refused.</td>
+            </tr>
+            <tr>
+                <td>401</td>
+                <td>The handle is missing or is not one. Start again.</td>
+            </tr>
+            <tr>
+                <td>403</td>
+                <td>The handle belongs to other steps, or the person has to sign in again first.</td>
+            </tr>
+            <tr>
+                <td>404</td>
+                <td>The endpoint is turned off.</td>
+            </tr>
+            <tr>
+                <td>409</td>
+                <td>The account changed meanwhile. Sign in again, or start the steps again.</td>
+            </tr>
+            <tr>
+                <td>503</td>
+                <td>Not now. The same request may work later.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        A missing or expired access token answers <strong>400</strong> with the reason <code>SessionUnknown</code>, and
+        not 401.
+    </p>
+    <h3>Every reason</h3>
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th><code>Code</code></th><th><code>Reason</code></th><th>What it means</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>0</td>
+                <td><code>InvalidRequest</code></td>
+                <td>A value is missing or has the wrong shape. The fields are in <code>Message</code>.</td>
+            </tr>
+            <tr>
+                <td>0</td>
+                <td><code>IdentifierInvalid</code></td>
+                <td>Not a phone number or an email address.</td>
+            </tr>
+            <tr>
+                <td>0</td>
+                <td><code>NotFound</code></td>
+                <td>What the request names is not there.</td>
+            </tr>
+            <tr>
+                <td>1</td>
+                <td><code>InvalidCredentials</code></td>
+                <td>The name or the password is wrong. It never says which.</td>
+            </tr>
+            <tr>
+                <td>1</td>
+                <td><code>PasswordWrong</code></td>
+                <td>The current password is wrong, in a step.</td>
+            </tr>
+            <tr>
+                <td>1</td>
+                <td><code>CodeWrong</code></td>
+                <td>The code is wrong. It can be tried again.</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>SessionUnknown</code></td>
+                <td>No access token, one that ran out, or a refresh token of no session.</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>SessionEnded</code></td>
+                <td>The session has ended.</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>StepUnknown</code></td>
+                <td>The handle or the verifier is not the right one. Start again.</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>CodeNotSent</code></td>
+                <td>No code is waiting. Ask for one.</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>ProviderTokenRefused</code></td>
+                <td>The ID token of Google or Microsoft is not a good one.</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><code>DeviceCodeUnknown</code></td>
+                <td>No screen shows this code, or it was used.</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><code>Conflict</code></td>
+                <td>Two changes at once. Sending it again may work.</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><code>SessionOutdated</code></td>
+                <td>The password or the authenticator changed. Sign in again.</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><code>StepOutdated</code></td>
+                <td>The same, during the steps. Start again.</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><code>DeviceCodeDecided</code></td>
+                <td>The screen's code was approved or denied already.</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td><code>StepExpired</code>, <code>CodeExpired</code>, <code>DeviceCodeExpired</code></td>
+                <td>Its time has passed.</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td><code>TooManyAttempts</code></td>
+                <td>Too many wrong attempts, or too many requests.</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td><code>CodeTooManyAttempts</code></td>
+                <td>This code had all its tries. Ask for a new one.</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td><code>ResendTooSoon</code>, <code>TooManySends</code></td>
+                <td>Too many codes. <code>ResendAfter</code> says when to ask again, when that is known.</td>
+            </tr>
+            <tr>
+                <td>6</td>
+                <td><code>SignInNotAllowed</code></td>
+                <td>The account is blocked or deleted, or your own rule refused it.</td>
+            </tr>
+            <tr>
+                <td>7</td>
+                <td><code>DeviceUnknown</code></td>
+                <td>No such kind of screen.</td>
+            </tr>
+            <tr>
+                <td>8</td>
+                <td><code>Unavailable</code>, <code>SendFailed</code>, <code>SessionHeld</code></td>
+                <td>Not now. Try later.</td>
+            </tr>
+            <tr>
+                <td>9</td>
+                <td><code>PasswordTooShort</code>, <code>PasswordTooLong</code>, <code>PasswordInvalidText</code>,
+                <code>PasswordBlocked</code>, <code>PasswordSameAsCurrent</code></td>
+                <td>The new password breaks a rule. <code>PasswordFailure</code> is 0 to 4, in this order.</td>
+            </tr>
+            <tr>
+                <td>10</td>
+                <td><code>IdentifierInUse</code></td>
+                <td>Another account has this phone or email.</td>
+            </tr>
+            <tr>
+                <td>11</td>
+                <td><code>ReauthenticationRequired</code></td>
+                <td>Sign in again before this.</td>
+            </tr>
+            <tr>
+                <td>14 to 17</td>
+                <td><code>DevicePending</code>, <code>DeviceSlowDown</code>, <code>DeviceDenied</code>,
+                <code>DeviceEnded</code></td>
+                <td>To a screen that polls: see <a href="/authentication/device-sign-in#what-the-screen-is-told">Sign in
+                a screen</a>.</td>
+            </tr>
+            <tr>
+                <td>18</td>
+                <td><code>DeviceSignInNotAllowed</code></td>
+                <td>The account may not be on a screen.</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        Codes 12 and 13 are of ShiftIdentity's own sign-in with a provider.
+    </p>
+</DocSection>
+
+<DocSection Title="In the person's language">
+    <p>
+        The texts are in the language of the request's <code>Accept-Language</code> header. The package has English,
+        Arabic, Kurdish and Russian. You choose which ones your API serves:
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"app.UseRequestLocalization(o =>
+{
+    string[] languages = [""en"", ""ar-IQ"", ""ku-IQ"", ""ru""];
+
+    o.SetDefaultCulture(""en"");
+    o.AddSupportedCultures(languages);
+    o.AddSupportedUICultures(languages);
+    o.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+});")" />
+    <h3>Your own texts and languages</h3>
+    <p>
+        Set <code>o.LocalizationResource</code> to a class that has a resx of the same name beside it. The keys are the
+        package's English texts, and a field's name for a field. Your text comes first, and what you leave out is the
+        package's.
+    </p>
+    <DocCodeBlock Language="csharp" Code="@(@"/// SignInTexts.cs, beside SignInTexts.resx, SignInTexts.ar-IQ.resx, ...
+public class SignInTexts;
+
+o.LocalizationResource = typeof(SignInTexts);")" />
+    <MudSimpleTable Dense="true" Outlined="true" Elevation="0" Class="my-4">
+        <thead>
+            <tr><th>Key</th><th>Your text</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>The sign-in name or the password is wrong.</td>
+                <td>The phone, the email or the password is wrong.</td>
+            </tr>
+            <tr>
+                <td>City</td>
+                <td>City</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <p>
+        To say a text of your own in the request's language, take <code>ShiftAuthLocalizer</code> from the services and
+        write <code>localizer["Welcome back."]</code>. It looks in your resource first, and then in the package's.
+    </p>
+</DocSection>
